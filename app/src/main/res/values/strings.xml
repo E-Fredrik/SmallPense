@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cukup Sampai Gajian</string>
+    <string name="notification_listener_label">Pencatat Pengeluaran Otomatis</string>
+    <string name="tab_home">Beranda</string>
+    <string name="tab_transactions">Transaksi</string>
+    <string name="tab_plan">Rencana</string>
+    <string name="tab_savings">Tabungan</string>
+    <string name="notification_access_rationale">Aktifkan akses notifikasi agar pengeluaran dari bank dan e-wallet tercatat otomatis di ponselmu.</string>
+</resources>

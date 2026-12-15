@@ -1,0 +1,104 @@
+package com.cukupsampaigajian.data.repository
+
+import com.cukupsampaigajian.data.dto.ProfileDto
+import com.cukupsampaigajian.data.local.LocalPreferences
+import com.cukupsampaigajian.ui.model.PayCycle
+import com.cukupsampaigajian.ui.model.UserProfile
+import com.cukupsampaigajian.utils.DateUtils
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.postgrest.from
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+interface AuthProfileRepository {
+    val profile: StateFlow<UserProfile>
+    val isOnboardingComplete: StateFlow<Boolean>
+    suspend fun signInWithEmail(email: String, password: String): Result<Unit>
+    suspend fun signUpWithEmail(email: String, password: String): Result<Unit>
+    suspend fun saveProfile(paydayDay: Int, monthlyIncome: Long, estimatedDailySpend: Long)
+    fun currentPayCycle(): PayCycle
+}
+
+class DefaultAuthProfileRepository(
+    private val prefs: LocalPreferences,
+    private val supabase: SupabaseClient?
+) : AuthProfileRepository {
+
+    private val _profile = MutableStateFlow(
+        UserProfile(
+            userId = supabase?.auth?.currentUserOrNull()?.id ?: "local-user",
+            paydayDay = prefs.paydayDay,
+            monthlyIncome = prefs.monthlyIncome,
+            estimatedDailySpend = prefs.estimatedDailySpend
+        )
+    )
+    override val profile: StateFlow<UserProfile> = _profile.asStateFlow()
+
+    private val _isOnboardingComplete = MutableStateFlow(prefs.onboardingComplete)
+    override val isOnboardingComplete: StateFlow<Boolean> = _isOnboardingComplete.asStateFlow()
+
+    override suspend fun signInWithEmail(email: String, password: String): Result<Unit> {
+        val client = supabase ?: return Result.success(Unit)
+        return runCatching {
+            client.auth.signInWith(Email) {
+                this.email = email.trim()
+                this.password = password
+            }
+            val userId = client.auth.currentUserOrNull()?.id ?: "local-user"
+            _profile.value = _profile.value.copy(userId = userId)
+        }
+    }
+
+    override suspend fun signUpWithEmail(email: String, password: String): Result<Unit> {
+        val client = supabase ?: return Result.success(Unit)
+        return runCatching {
+            client.auth.signUpWith(Email) {
+                this.email = email.trim()
+                this.password = password
+            }
+            val userId = client.auth.currentUserOrNull()?.id ?: "local-user"
+            _profile.value = _profile.value.copy(userId = userId)
+        }
+    }
+
+    override suspend fun saveProfile(paydayDay: Int, monthlyIncome: Long, estimatedDailySpend: Long) {
+        prefs.paydayDay = paydayDay
+        prefs.monthlyIncome = monthlyIncome
+        prefs.estimatedDailySpend = estimatedDailySpend
+        prefs.onboardingComplete = true
+        val userId = supabase?.auth?.currentUserOrNull()?.id ?: _profile.value.userId
+        _profile.value = UserProfile(
+            userId = userId,
+            paydayDay = paydayDay.coerceIn(1, 28),
+            monthlyIncome = monthlyIncome.coerceAtLeast(0L),
+            estimatedDailySpend = estimatedDailySpend.coerceAtLeast(0L)
+        )
+        _isOnboardingComplete.value = true
+        val client = supabase ?: return
+        val remoteUserId = client.auth.currentUserOrNull()?.id ?: return
+        runCatching {
+            client.from("profiles").upsert(
+                ProfileDto(
+                    userId = remoteUserId,
+                    paydayDay = _profile.value.paydayDay,
+                    monthlyIncome = _profile.value.monthlyIncome,
+                    estimatedDailySpend = _profile.value.estimatedDailySpend
+                )
+            )
+        }
+    }
+
+    override fun currentPayCycle(): PayCycle {
+        val current = _profile.value
+        val (start, payday) = DateUtils.currentCycleRange(current.paydayDay)
+        return PayCycle(
+            startDate = start,
+            paydayDate = payday,
+            monthlyIncome = current.monthlyIncome,
+            estimatedDailySpend = current.estimatedDailySpend
+        )
+    }
+}

@@ -1,0 +1,126 @@
+package com.cukupsampaigajian.ui.route
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoGraph
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.cukupsampaigajian.data.container.AppContainer
+import com.cukupsampaigajian.enum.AppTab
+import com.cukupsampaigajian.ui.view.pages.home.HomePage
+import com.cukupsampaigajian.ui.view.pages.onboarding.OnboardingPage
+import com.cukupsampaigajian.ui.view.pages.plan.PlanPage
+import com.cukupsampaigajian.ui.view.pages.savings.SavingsPage
+import com.cukupsampaigajian.ui.view.pages.settings.SettingsPage
+import com.cukupsampaigajian.ui.view.pages.transactions.AddTransactionDialog
+import com.cukupsampaigajian.ui.view.pages.transactions.TransactionsPage
+import com.cukupsampaigajian.ui.viewmodel.MainViewModel
+
+@Composable
+fun AppRouter(container: AppContainer) {
+    val vm: MainViewModel = viewModel(factory = MainViewModel.Factory(container))
+    val state by vm.uiState.collectAsState()
+
+    if (!state.isOnboardingComplete) {
+        OnboardingPage(
+            onComplete = { payday, income, daily ->
+                vm.completeOnboarding(payday, income, daily)
+            }
+        )
+        return
+    }
+
+    var currentTab by remember { mutableStateOf(AppTab.HOME) }
+    var showSettings by remember { mutableStateOf(false) }
+    var showAddDialog by remember { mutableStateOf(false) }
+
+    if (showSettings) {
+        SettingsPage(
+            state = state,
+            onToggleCapture = vm::toggleNotificationCapture,
+            onGenerateWhatsappCode = vm::generateWhatsappCode,
+            onBack = { showSettings = false }
+        )
+        return
+    }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                AppTab.entries.forEach { tab ->
+                    val icon = when (tab) {
+                        AppTab.HOME -> Icons.Rounded.Home
+                        AppTab.TRANSACTIONS -> Icons.Rounded.ReceiptLong
+                        AppTab.PLAN -> Icons.Rounded.AutoGraph
+                        AppTab.SAVINGS -> Icons.Rounded.AccountBalanceWallet
+                    }
+                    NavigationBarItem(
+                        selected = currentTab == tab,
+                        onClick = { currentTab = tab },
+                        icon = { Icon(icon, contentDescription = tab.label) },
+                        label = { Text(tab.label) }
+                    )
+                }
+            }
+        },
+        floatingActionButton = {
+            if (currentTab == AppTab.HOME || currentTab == AppTab.TRANSACTIONS) {
+                FloatingActionButton(onClick = { showAddDialog = true }) {
+                    Icon(Icons.Rounded.Add, contentDescription = "Tambah transaksi")
+                }
+            }
+        }
+    ) { innerPadding ->
+        Box(modifier = Modifier.padding(innerPadding)) {
+            when (currentTab) {
+                AppTab.HOME -> HomePage(
+                    state = state,
+                    onOpenSettings = { showSettings = true },
+                    onDeleteTransaction = vm::deleteTransaction
+                )
+                AppTab.TRANSACTIONS -> TransactionsPage(
+                    state = state,
+                    onDeleteTransaction = vm::deleteTransaction,
+                    onUndoDelete = vm::undoDelete
+                )
+                AppTab.PLAN -> PlanPage(
+                    state = state,
+                    onRejectCut = vm::rejectCut,
+                    onResetRejected = vm::resetRejectedCuts,
+                    onLoadSuggestions = vm::loadSuggestions
+                )
+                AppTab.SAVINGS -> SavingsPage(
+                    state = state,
+                    onAddDeposit = vm::addSavingsDeposit
+                )
+            }
+        }
+    }
+
+    if (showAddDialog) {
+        AddTransactionDialog(
+            categories = state.categories,
+            onDismiss = { showAddDialog = false },
+            onSave = { amount, categoryId, merchant ->
+                vm.addTransaction(amount, categoryId, merchant)
+            }
+        )
+    }
+}

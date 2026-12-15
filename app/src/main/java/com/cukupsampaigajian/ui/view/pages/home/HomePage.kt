@@ -1,0 +1,132 @@
+package com.cukupsampaigajian.ui.view.pages.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.cukupsampaigajian.ui.theme.AmountTextStyle
+import com.cukupsampaigajian.ui.uistates.MainUiState
+import com.cukupsampaigajian.ui.view.components.elements.RunOutCard
+import com.cukupsampaigajian.ui.view.components.elements.TransactionRow
+import com.cukupsampaigajian.utils.CurrencyFormatter
+
+@Composable
+fun HomePage(
+    state: MainUiState,
+    onOpenSettings: () -> Unit,
+    onDeleteTransaction: (String) -> Unit
+) {
+    val categoryMap = state.categories.associateBy { it.id }
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Beranda",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                TextButton(onClick = onOpenSettings) {
+                    Text(text = "Pengaturan")
+                }
+            }
+        }
+
+        state.forecast?.let { forecast ->
+            item {
+                RunOutCard(forecast = forecast)
+            }
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text(
+                                text = "Sisa anggaran",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = CurrencyFormatter.formatRupiah(forecast.remainingBudget),
+                                style = AmountTextStyle,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = "Rata-rata harian",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = CurrencyFormatter.formatRupiah(forecast.dailyBurnRate),
+                                style = AmountTextStyle,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Transaksi terakhir",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+
+        if (state.transactions.isEmpty()) {
+            item {
+                Text(
+                    text = "Belum ada transaksi. Tekan tombol + untuk mencatat pengeluaran pertamamu.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            items(state.transactions.take(5), key = { it.id }) { tx ->
+                TransactionRow(
+                    transaction = tx,
+                    categoryName = categoryMap[tx.categoryId]?.name ?: "Lainnya",
+                    onDelete = { onDeleteTransaction(tx.id) }
+                )
+            }
+        }
+    }
+}

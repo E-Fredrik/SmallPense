@@ -1,0 +1,194 @@
+package com.cukupsampaigajian.ui.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.cukupsampaigajian.data.container.AppContainer
+import com.cukupsampaigajian.enum.SavingsKind
+import com.cukupsampaigajian.enum.TransactionSource
+import com.cukupsampaigajian.ui.model.SavingsGoal
+import com.cukupsampaigajian.ui.model.Transaction
+import com.cukupsampaigajian.ui.uistates.MainUiState
+import com.cukupsampaigajian.utils.DateUtils
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+class MainViewModel(
+    private val container: AppContainer
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(MainUiState())
+    val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+
+    private val rejectedCategories = MutableStateFlow<Set<String>>(emptySet())
+
+    init {
+        viewModelScope.launch {
+            container.categoryRepository.ensureDefaults()
+            container.savingsRepository.ensureDefaults()
+            container.whatsappLinkRepository.refreshStatus()
+        }
+
+        viewModelScope.launch {
+            combine(
+                container.authProfileRepository.profile,
+                container.authProfileRepository.isOnboardingComplete,
+                container.categoryRepository.observeAll(),
+                container.transactionRepository.observeAll(),
+                container.savingsRepository.observeGoals(),
+                rejectedCategories,
+                container.whatsappLinkRepository.status,
+                container.localPreferences.captureEnabled
+            ) { values ->
+                @Suppress("UNCHECKED_CAST")
+                val profile = values[0] as com.cukupsampaigajian.ui.model.UserProfile
+                val onboardingDone = values[1] as Boolean
+                @Suppress("UNCHECKED_CAST")
+                val categories = values[2] as List<com.cukupsampaigajian.ui.model.Category>
+                @Suppress("UNCHECKED_CAST")
+                val transactions = values[3] as List<Transaction>
+                @Suppress("UNCHECKED_CAST")
+                val goals = values[4] as List<SavingsGoal>
+                @Suppress("UNCHECKED_CAST")
+                val rejected = values[5] as Set<String>
+                val waStatus = values[6] as com.cukupsampaigajian.ui.model.WhatsappLinkStatus
+                val captureEnabled = values[7] as Boolean
+
+                val cycle = container.authProfileRepository.currentPayCycle()
+                val plannedSavings = goals
+                    .firstOrNull { it.kind == SavingsKind.TARGET }
+                    ?.remainingAmount
+                    ?: 0L
+
+                val forecast = container.forecaster.forecast(
+                    cycle = cycle,
+                    transactions = transactions,
+                    categories = categories,
+                    plannedSavings = plannedSavings,
+                    today = DateUtils.todayJakarta()
+                )
+                val cutPlan = container.cutPlanner.plan(
+                    forecast = forecast,
+                    categories = categories,
+                    transactions = transactions,
+                    cycleStart = cycle.startDate,
+                    rejectedCategoryIds = rejected,
+                    today = DateUtils.todayJakarta()
+                )
+
+                _uiState.value.copy(
+                    isLoading = false,
+                    isOnboardingComplete = onboardingDone,
+                    profile = profile,
+                    categories = categories,
+                    transactions = transactions,
+                    forecast = forecast,
+                    cutPlan = cutPlan,
+                    savingsGoals = goals,
+                    whatsappStatus = waStatus,
+                    captureEnabled = captureEnabled,
+                    errorMessage = null
+                )
+            }.collect { newState ->
+                _uiState.value = newState
+                newState.forecast?.let { forecast ->
+                    viewModelScope.launch {
+                        container.transactionRepository.uploadForecastSnapshot(forecast)
+                    }
+                }
+            }
+        }
+    }
+
+    fun completeOnboarding(paydayDay: Int, monthlyIncome: Long, estimatedDailySpend: Long) {
+        viewModelScope.launch {
+            container.authProfileRepository.saveProfile(paydayDay, monthlyIncome, estimatedDailySpend)
+        }
+    }
+
+    fun addTransaction(amount: Long, categoryId: String, merchant: String, occurredOn: LocalDate = DateUtils.todayJakarta()) {
+        if (amount <= 0L) return
+        viewModelScope.launch {
+            container.transactionRepository.add(
+                amount = amount,
+                categoryId = categoryId,
+                merchant = merchant.ifBlank { "Pengeluaran" },
+                source = TransactionSource.MANUAL,
+                occurredOn = occurredOn
+            )
+        }
+    }
+
+    fun updateTransaction(transaction: Transaction) {
+        viewModelScope.launch {
+            container.transactionRepository.update(transaction)
+        }
+    }
+
+    fun deleteTransaction(id: String) {
+        viewModelScope.launch {
+            container.transactionRepository.softDelete(id)
+            _uiState.update { it.copy(lastDeletedTransactionId = id) }
+        }
+    }
+
+    fun undoDelete() {
+        val id = _uiState.value.lastDeletedTransactionId ?: return
+        viewModelScope.launch {
+            container.transactionRepository.restore(id)
+            _uiState.update { it.copy(lastDeletedTransactionId = null) }
+        }
+    }
+
+    fun rejectCut(categoryId: String) {
+        rejectedCategories.update { it + categoryId }
+    }
+
+    fun resetRejectedCuts() {
+        rejectedCategories.value = emptySet()
+    }
+
+    fun loadSuggestions() {
+        val cuts = _uiState.value.cutPlan?.cuts.orEmpty()
+        if (cuts.isEmpty()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingSuggestions = true) }
+            val result = container.suggestionRepository.suggest(cuts)
+            _uiState.update { it.copy(suggestions = result, isLoadingSuggestions = false) }
+        }
+    }
+
+    fun addSavingsDeposit(kind: SavingsKind, amount: Long) {
+        viewModelScope.launch {
+            container.savingsRepository.addDeposit(kind, amount)
+        }
+    }
+
+    fun updateSavingsGoal(goal: SavingsGoal) {
+        viewModelScope.launch {
+            container.savingsRepository.saveGoal(goal)
+        }
+    }
+
+    fun generateWhatsappCode() {
+        viewModelScope.launch {
+            container.whatsappLinkRepository.generateLinkCode()
+        }
+    }
+
+    fun toggleNotificationCapture(enabled: Boolean) {
+        container.localPreferences.setCaptureEnabled(enabled)
+    }
+
+    class Factory(private val container: AppContainer) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return MainViewModel(container) as T
+        }
+    }
+}
