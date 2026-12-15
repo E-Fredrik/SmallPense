@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const GOWA_BASE_URL = Deno.env.get("GOWA_BASE_URL") ?? "https://gowa.bryanfd.site";
+const GOWA_BASE_URL = Deno.env.get("GOWA_BASE_URL") ?? "";
 const GOWA_BASIC_USER = Deno.env.get("GOWA_BASIC_USER") ?? "";
 const GOWA_BASIC_PASS = Deno.env.get("GOWA_BASIC_PASS") ?? "";
 const WEBHOOK_SECRET = Deno.env.get("WHATSAPP_WEBHOOK_SECRET") ?? "";
