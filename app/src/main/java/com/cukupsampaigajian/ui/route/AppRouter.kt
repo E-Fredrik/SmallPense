@@ -47,8 +47,8 @@ fun AppRouter(container: AppContainer) {
             onSignIn = vm::signIn,
             onSignUp = vm::signUp,
             onClearAuthError = vm::clearAuthError,
-            onComplete = { payday, income, daily ->
-                vm.completeOnboarding(payday, income, daily)
+            onComplete = { payday, income, daily, target ->
+                vm.completeOnboarding(payday, income, daily, target)
             }
         )
         return
@@ -119,7 +119,8 @@ fun AppRouter(container: AppContainer) {
                     state = state,
                     onOpenSettings = { showSettings = true },
                     onSeeAllTransactions = { currentTab = AppTab.TRANSACTIONS },
-                    onDeleteTransaction = vm::deleteTransaction
+                    onDeleteTransaction = vm::deleteTransaction,
+                    onUpdateTargetEndBalance = vm::updateTargetEndBalance
                 )
                 AppTab.TRANSACTIONS -> TransactionsPage(
                     state = state,
@@ -134,7 +135,8 @@ fun AppRouter(container: AppContainer) {
                 )
                 AppTab.SAVINGS -> SavingsPage(
                     state = state,
-                    onAddDeposit = vm::addSavingsDeposit
+                    onAddDeposit = vm::addSavingsDeposit,
+                    onUpdateTargetEndBalance = vm::updateTargetEndBalance
                 )
             }
         }

@@ -22,12 +22,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.cukupsampaigajian.ui.theme.AmountTextStyle
 import com.cukupsampaigajian.ui.uistates.MainUiState
 import com.cukupsampaigajian.ui.view.components.elements.RunOutCard
+import com.cukupsampaigajian.ui.view.components.elements.TargetEndBalanceDialog
 import com.cukupsampaigajian.ui.view.components.elements.TransactionRow
 import com.cukupsampaigajian.utils.CurrencyFormatter
 import com.cukupsampaigajian.utils.DateUtils
@@ -38,9 +43,13 @@ fun HomePage(
     state: MainUiState,
     onOpenSettings: () -> Unit,
     onSeeAllTransactions: () -> Unit,
-    onDeleteTransaction: (String) -> Unit
+    onDeleteTransaction: (String) -> Unit,
+    onUpdateTargetEndBalance: (Long) -> Unit
 ) {
     val categoryMap = state.categories.associateBy { it.id }
+    val targetEndBalance = state.profile?.targetEndBalance ?: 0L
+    val monthlyIncomeForDelta = state.profile?.monthlyIncome ?: 0L
+    var showTargetDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -71,7 +80,12 @@ fun HomePage(
 
         state.forecast?.let { forecast ->
             item {
-                RunOutCard(forecast = forecast)
+                RunOutCard(
+                    forecast = forecast,
+                    targetEndBalance = targetEndBalance,
+                    projectedDelta = monthlyIncomeForDelta - forecast.projectedTotalSpend,
+                    onEditTarget = { showTargetDialog = true }
+                )
             }
             item {
                 val daysLeft = ChronoUnit.DAYS
@@ -188,5 +202,16 @@ fun HomePage(
                 )
             }
         }
+    }
+
+    if (showTargetDialog) {
+        TargetEndBalanceDialog(
+            currentTarget = targetEndBalance,
+            onDismiss = { showTargetDialog = false },
+            onConfirm = {
+                onUpdateTargetEndBalance(it)
+                showTargetDialog = false
+            }
+        )
     }
 }

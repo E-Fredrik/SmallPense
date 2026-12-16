@@ -53,7 +53,7 @@ fun OnboardingPage(
     onSignIn: (email: String, password: String, onSuccess: () -> Unit) -> Unit,
     onSignUp: (email: String, password: String, onVerified: () -> Unit, onNeedsVerification: () -> Unit) -> Unit,
     onClearAuthError: () -> Unit,
-    onComplete: (paydayDay: Int, monthlyIncome: Long, estimatedDailySpend: Long) -> Unit
+    onComplete: (paydayDay: Int, monthlyIncome: Long, estimatedDailySpend: Long, targetEndBalance: Long) -> Unit
 ) {
     var step by remember(state.isSignedIn) { mutableIntStateOf(if (state.isSignedIn) 1 else 0) }
     var isRegister by remember { mutableStateOf(false) }
@@ -64,6 +64,7 @@ fun OnboardingPage(
     var paydayText by remember { mutableStateOf("25") }
     var incomeText by remember { mutableStateOf("2500000") }
     var dailyText by remember { mutableStateOf("60000") }
+    var targetText by remember { mutableStateOf("") }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background
@@ -304,12 +305,23 @@ fun OnboardingPage(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
+                        OutlinedTextField(
+                            value = targetText,
+                            onValueChange = { targetText = it.filter(Char::isDigit) },
+                            label = { Text("Target Sisa Akhir Bulan (Rp · Opsional)") },
+                            supportingText = { Text("Isi 0 jika hanya ingin uang cukup sampai gajian") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
                         Button(
                             onClick = {
                                 val payday = (paydayText.toIntOrNull() ?: 25).coerceIn(1, 28)
                                 val income = incomeText.toLongOrNull() ?: 2_500_000L
                                 val daily = dailyText.toLongOrNull() ?: 60_000L
-                                onComplete(payday, income, daily)
+                                val target = targetText.toLongOrNull() ?: 0L
+                                onComplete(payday, income, daily, target)
                             },
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier

@@ -1,5 +1,6 @@
 package com.cukupsampaigajian.ui.view.pages.savings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -22,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -29,13 +35,20 @@ import com.cukupsampaigajian.enum.SavingsKind
 import com.cukupsampaigajian.ui.model.SavingsGoal
 import com.cukupsampaigajian.ui.uistates.MainUiState
 import com.cukupsampaigajian.ui.view.components.elements.SavingsGoalCard
+import com.cukupsampaigajian.ui.view.components.elements.TargetEndBalanceDialog
+import com.cukupsampaigajian.ui.view.components.elements.targetStatusText
+import com.cukupsampaigajian.utils.CurrencyFormatter
 
 @Composable
 fun SavingsPage(
     state: MainUiState,
-    onAddDeposit: (SavingsKind, Long) -> Unit
+    onAddDeposit: (SavingsKind, Long) -> Unit,
+    onUpdateTargetEndBalance: (Long) -> Unit
 ) {
     var depositTargetGoal by remember { mutableStateOf<SavingsGoal?>(null) }
+    var showTargetDialog by remember { mutableStateOf(false) }
+    val targetEndBalance = state.profile?.targetEndBalance ?: 0L
+    val projectedDelta = state.forecast?.let { (state.profile?.monthlyIncome ?: 0L) - it.projectedTotalSpend }
 
     LazyColumn(
         modifier = Modifier
@@ -50,12 +63,30 @@ fun SavingsPage(
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
+        item {
+            TargetEndBalanceCard(
+                targetEndBalance = targetEndBalance,
+                projectedDelta = projectedDelta,
+                onEdit = { showTargetDialog = true }
+            )
+        }
         items(state.savingsGoals, key = { it.id }) { goal ->
             SavingsGoalCard(
                 goal = goal,
                 onQuickDeposit = { depositTargetGoal = goal }
             )
         }
+    }
+
+    if (showTargetDialog) {
+        TargetEndBalanceDialog(
+            currentTarget = targetEndBalance,
+            onDismiss = { showTargetDialog = false },
+            onConfirm = {
+                onUpdateTargetEndBalance(it)
+                showTargetDialog = false
+            }
+        )
     }
 
     depositTargetGoal?.let { goal ->
@@ -67,6 +98,72 @@ fun SavingsPage(
                 depositTargetGoal = null
             }
         )
+    }
+}
+
+@Composable
+private fun TargetEndBalanceCard(
+    targetEndBalance: Long,
+    projectedDelta: Long?,
+    onEdit: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val hasTarget = targetEndBalance > 0L
+    val onTrack = projectedDelta == null || projectedDelta >= 0L
+    val pillColor = if (onTrack) colors.primaryContainer else colors.errorContainer
+    val pillContent = if (onTrack) colors.onPrimaryContainer else colors.onErrorContainer
+    val pillText = when {
+        !hasTarget -> "Belum diatur"
+        projectedDelta == null -> "Menunggu data"
+        onTrack -> "Di jalur"
+        else -> "Di bawah target"
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.25f))
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Target Sisa Saat Gajian",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface
+                )
+                Surface(shape = RoundedCornerShape(999.dp), color = pillColor) {
+                    Text(
+                        text = pillText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = pillContent,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+            Text(
+                text = CurrencyFormatter.formatRupiah(targetEndBalance),
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.onSurface
+            )
+            if (hasTarget && projectedDelta != null) {
+                Text(
+                    text = targetStatusText(projectedDelta),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant
+                )
+            }
+            OutlinedButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
+                Text("Ubah Target")
+            }
+        }
     }
 }
 
