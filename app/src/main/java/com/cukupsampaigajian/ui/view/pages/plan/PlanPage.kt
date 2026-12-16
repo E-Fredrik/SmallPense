@@ -36,7 +36,8 @@ fun PlanPage(
     state: MainUiState,
     onRejectCut: (String) -> Unit,
     onResetRejected: () -> Unit,
-    onLoadSuggestions: () -> Unit
+    onLoadSuggestions: () -> Unit,
+    onSeeTransactions: () -> Unit
 ) {
     val plan = state.cutPlan
 
@@ -91,22 +92,89 @@ fun PlanPage(
 
         if (plan == null || plan.cuts.isEmpty()) {
             item {
+                val forecast = state.forecast
+                val daysLeft = if (forecast != null) {
+                    java.time.temporal.ChronoUnit.DAYS
+                        .between(com.cukupsampaigajian.utils.DateUtils.todayJakarta(), forecast.paydayDate)
+                        .coerceAtLeast(1L)
+                } else {
+                    1L
+                }
+                val safeDaily = ((forecast?.remainingBudget ?: 0L).coerceAtLeast(0L) / daysLeft)
+                val surplusDaily = (safeDaily - (forecast?.dailyBurnRate ?: 0L)).coerceAtLeast(0L)
+
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
-                    Text(
-                        text = if (state.forecast?.isOnTrack == true) {
-                            "Tidak ada pengeluaran yang perlu dipotong saat ini. Pertahankan ritme belanjamu!"
-                        } else {
-                            "Belum ada kategori variabel yang bisa dipotong tanpa melewati batas minimum."
-                        },
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp)
-                    )
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                text = "Pengeluaran aman hari ini",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                        Text(
+                            text = if (forecast?.isOnTrack == true) {
+                                "Belum perlu kurangi pengeluaran"
+                            } else {
+                                "Belum ada kategori yang bisa dipotong"
+                            },
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (forecast != null && forecast.isOnTrack) {
+                                "Belanja harianmu masih di bawah batas aman ${CurrencyFormatter.formatRupiah(safeDaily)}/hari. Uangmu diprediksi cukup sampai gajian ${com.cukupsampaigajian.utils.DateUtils.formatShortDate(forecast.paydayDate)}."
+                            } else {
+                                "Belum ada kategori variabel yang bisa dipotong tanpa melewati batas minimum."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Button(
+                            onClick = onLoadSuggestions,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                        ) {
+                            Text(text = "Minta Saran AI")
+                        }
+                        OutlinedButton(
+                            onClick = onSeeTransactions,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                        ) {
+                            Text(text = "Lihat Transaksi")
+                        }
+                        if (surplusDaily > 0L) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "Karena anggaran harianmu masih surplus ${CurrencyFormatter.formatRupiah(surplusDaily)}, kamu bisa sisihkan langsung ke Dana Darurat malam ini.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         } else {

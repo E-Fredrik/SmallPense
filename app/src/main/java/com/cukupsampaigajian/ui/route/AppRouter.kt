@@ -131,7 +131,8 @@ fun AppRouter(container: AppContainer) {
                     state = state,
                     onRejectCut = vm::rejectCut,
                     onResetRejected = vm::resetRejectedCuts,
-                    onLoadSuggestions = vm::loadSuggestions
+                    onLoadSuggestions = vm::loadSuggestions,
+                    onSeeTransactions = { currentTab = AppTab.TRANSACTIONS }
                 )
                 AppTab.SAVINGS -> SavingsPage(
                     state = state,
