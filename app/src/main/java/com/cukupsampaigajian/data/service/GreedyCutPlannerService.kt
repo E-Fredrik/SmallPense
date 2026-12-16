@@ -28,10 +28,13 @@ class GreedyCutPlannerService {
         val spendings = categories
             .filter { !it.isFixed }
             .mapNotNull { category ->
-                val spent = transactions
-                    .filter { !it.deleted && it.categoryId == category.id && !it.occurredOn.isBefore(cycleStart) }
-                    .sumOf { it.amount }
-                val currentDaily = (spent.toDouble() / elapsedDays.toDouble()).roundToLong()
+                val perDay = (0 until elapsedDays).map { offset ->
+                    val day = cycleStart.plusDays(offset.toLong())
+                    transactions
+                        .filter { !it.deleted && it.categoryId == category.id && it.occurredOn == day }
+                        .sumOf { it.amount }
+                }
+                val currentDaily = (OutlierCap.cap(perDay).sum().toDouble() / elapsedDays.toDouble()).roundToLong()
                 if (currentDaily <= category.floorPerDay) null else Spending(category, currentDaily)
             }
 
