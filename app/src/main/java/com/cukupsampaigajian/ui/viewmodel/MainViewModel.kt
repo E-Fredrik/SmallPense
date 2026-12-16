@@ -7,6 +7,7 @@ import com.cukupsampaigajian.data.container.AppContainer
 import com.cukupsampaigajian.enum.ReminderChannel
 import com.cukupsampaigajian.enum.SavingsKind
 import com.cukupsampaigajian.enum.TransactionSource
+import com.cukupsampaigajian.ui.model.ForecastResult
 import com.cukupsampaigajian.ui.model.SavingsGoal
 import com.cukupsampaigajian.ui.model.Transaction
 import com.cukupsampaigajian.ui.uistates.MainUiState
@@ -32,6 +33,7 @@ class MainViewModel(
 
     private val rejectedCategories = MutableStateFlow<Set<String>>(emptySet())
     private val manualLimits = MutableStateFlow<Map<String, Long>>(emptyMap())
+    private var lastUploadedForecast: ForecastResult? = null
 
     init {
         viewModelScope.launch {
@@ -126,8 +128,11 @@ class MainViewModel(
             }.collect { newState ->
                 _uiState.value = newState
                 newState.forecast?.let { forecast ->
-                    viewModelScope.launch {
-                        container.transactionRepository.uploadForecastSnapshot(forecast)
+                    if (forecast != lastUploadedForecast) {
+                        lastUploadedForecast = forecast
+                        viewModelScope.launch {
+                            container.transactionRepository.uploadForecastSnapshot(forecast)
+                        }
                     }
                 }
             }

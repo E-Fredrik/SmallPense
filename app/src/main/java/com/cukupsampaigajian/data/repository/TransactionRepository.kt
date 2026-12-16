@@ -149,7 +149,9 @@ class DefaultTransactionRepository(
                         )
                     }.getOrNull()
                 }
-            if (entities.isNotEmpty()) dao.upsertAll(entities)
+            val local = dao.getAll().associateBy { it.id }
+            val changed = entities.filter { local[it.id] != it }
+            if (changed.isNotEmpty()) dao.upsertAll(changed)
         }
     }
 
