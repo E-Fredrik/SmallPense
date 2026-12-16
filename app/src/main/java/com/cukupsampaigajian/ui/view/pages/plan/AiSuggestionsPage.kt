@@ -285,7 +285,7 @@ fun AiSuggestionsPage(
                                         .padding(top = 2.dp)
                                 )
                                 Text(
-                                    text = suggestion.body,
+                                    text = suggestion.tip,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
