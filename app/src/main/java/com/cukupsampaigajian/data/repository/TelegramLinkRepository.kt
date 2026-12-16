@@ -18,6 +18,7 @@ interface TelegramLinkRepository {
     suspend fun generateLinkCode(): String
     suspend fun refreshStatus()
     suspend fun setReminderChannel(channel: ReminderChannel)
+    fun clear()
 }
 
 class DefaultTelegramLinkRepository(
@@ -62,13 +63,26 @@ class DefaultTelegramLinkRepository(
                     }
                 }
                 .decodeSingleOrNull<TelegramLinkDto>()
-            if (row != null) apply(row)
+            if (row != null) apply(row) else clear()
         }
     }
 
     override suspend fun setReminderChannel(channel: ReminderChannel) {
         _status.value = _status.value.copy(reminderChannel = channel)
         save()
+    }
+
+    override fun clear() {
+        chatId = null
+        linkedAt = null
+        _status.value = TelegramLinkStatus(
+            isLinked = false,
+            username = null,
+            pendingCode = null,
+            codeExpiresAtIso = null,
+            deepLink = null,
+            reminderChannel = ReminderChannel.APP
+        )
     }
 
     private fun apply(row: TelegramLinkDto) {
