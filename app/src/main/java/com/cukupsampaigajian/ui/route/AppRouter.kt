@@ -7,7 +7,7 @@ import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoGraph
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -40,6 +40,10 @@ fun AppRouter(container: AppContainer) {
 
     if (!state.isOnboardingComplete) {
         OnboardingPage(
+            state = state,
+            onSignIn = vm::signIn,
+            onSignUp = vm::signUp,
+            onClearAuthError = vm::clearAuthError,
             onComplete = { payday, income, daily ->
                 vm.completeOnboarding(payday, income, daily)
             }
@@ -67,7 +71,7 @@ fun AppRouter(container: AppContainer) {
                 AppTab.entries.forEach { tab ->
                     val icon = when (tab) {
                         AppTab.HOME -> Icons.Rounded.Home
-                        AppTab.TRANSACTIONS -> Icons.Rounded.ReceiptLong
+                        AppTab.TRANSACTIONS -> Icons.AutoMirrored.Rounded.ReceiptLong
                         AppTab.PLAN -> Icons.Rounded.AutoGraph
                         AppTab.SAVINGS -> Icons.Rounded.AccountBalanceWallet
                     }

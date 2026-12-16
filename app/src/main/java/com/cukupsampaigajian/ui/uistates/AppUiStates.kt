@@ -12,6 +12,9 @@ import com.cukupsampaigajian.ui.model.WhatsappLinkStatus
 data class MainUiState(
     val isLoading: Boolean = true,
     val isOnboardingComplete: Boolean = false,
+    val isSignedIn: Boolean = false,
+    val authLoading: Boolean = false,
+    val authError: String? = null,
     val profile: UserProfile? = null,
     val categories: List<Category> = emptyList(),
     val transactions: List<Transaction> = emptyList(),

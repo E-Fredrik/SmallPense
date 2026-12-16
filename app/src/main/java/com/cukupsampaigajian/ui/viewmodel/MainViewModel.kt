@@ -84,6 +84,7 @@ class MainViewModel(
                 _uiState.value.copy(
                     isLoading = false,
                     isOnboardingComplete = onboardingDone,
+                    isSignedIn = profile.userId != "local-user",
                     profile = profile,
                     categories = categories,
                     transactions = transactions,
@@ -103,6 +104,52 @@ class MainViewModel(
                 }
             }
         }
+    }
+
+    fun signIn(email: String, password: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(authLoading = true, authError = null) }
+            val result = container.authProfileRepository.signInWithEmail(email, password)
+            result.fold(
+                onSuccess = {
+                    _uiState.update { it.copy(authLoading = false, authError = null, isSignedIn = true) }
+                    onSuccess()
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            authLoading = false,
+                            authError = err.message ?: "Gagal masuk. Periksa email dan kata sandi."
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun signUp(email: String, password: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(authLoading = true, authError = null) }
+            val result = container.authProfileRepository.signUpWithEmail(email, password)
+            result.fold(
+                onSuccess = {
+                    _uiState.update { it.copy(authLoading = false, authError = null, isSignedIn = true) }
+                    onSuccess()
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            authLoading = false,
+                            authError = err.message ?: "Gagal mendaftar. Coba lagi."
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun clearAuthError() {
+        _uiState.update { it.copy(authError = null) }
     }
 
     fun completeOnboarding(paydayDay: Int, monthlyIncome: Long, estimatedDailySpend: Long) {
