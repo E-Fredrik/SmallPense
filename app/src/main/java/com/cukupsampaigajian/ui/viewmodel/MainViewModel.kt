@@ -288,10 +288,12 @@ class MainViewModel(
     }
 
     fun rejectCut(categoryId: String) {
+        manualLimits.update { it - categoryId }
         rejectedCategories.update { it + categoryId }
     }
 
     fun setManualLimit(categoryId: String, dailyLimit: Long) {
+        rejectedCategories.update { it - categoryId }
         manualLimits.update { it + (categoryId to dailyLimit) }
     }
 
@@ -301,15 +303,19 @@ class MainViewModel(
 
     fun resetRejectedCuts() {
         rejectedCategories.value = emptySet()
+        manualLimits.value = emptyMap()
     }
 
     fun loadSuggestions() {
-        val cuts = _uiState.value.cutPlan?.cuts.orEmpty()
-        if (cuts.isEmpty()) return
+        val plan = _uiState.value.cutPlan
+        val cuts = plan?.cuts.orEmpty().ifEmpty { plan?.adjustable.orEmpty() }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingSuggestions = true) }
             val result = container.suggestionRepository.suggest(cuts)
-            _uiState.update { it.copy(suggestions = result, isLoadingSuggestions = false) }
+            _uiState.update { current ->
+                val merged = (result + current.suggestions).distinctBy { it.id }
+                current.copy(suggestions = merged, isLoadingSuggestions = false)
+            }
         }
     }
 

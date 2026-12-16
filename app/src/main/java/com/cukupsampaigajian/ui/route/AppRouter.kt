@@ -29,6 +29,7 @@ import com.cukupsampaigajian.data.container.AppContainer
 import com.cukupsampaigajian.enum.AppTab
 import com.cukupsampaigajian.ui.view.pages.home.HomePage
 import com.cukupsampaigajian.ui.view.pages.onboarding.OnboardingPage
+import com.cukupsampaigajian.ui.view.pages.plan.AiSuggestionsPage
 import com.cukupsampaigajian.ui.view.pages.plan.PlanPage
 import com.cukupsampaigajian.ui.view.pages.savings.SavingsPage
 import com.cukupsampaigajian.ui.view.pages.settings.SettingsPage
@@ -56,6 +57,7 @@ fun AppRouter(container: AppContainer) {
 
     var currentTab by remember { mutableStateOf(AppTab.HOME) }
     var showSettings by remember { mutableStateOf(false) }
+    var showAiSuggestions by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
 
     if (showSettings) {
@@ -68,6 +70,15 @@ fun AppRouter(container: AppContainer) {
             onOpenAuth = vm::openAuthFlow,
             onSignOut = vm::signOut,
             onBack = { showSettings = false }
+        )
+        return
+    }
+
+    if (showAiSuggestions) {
+        AiSuggestionsPage(
+            state = state,
+            onRequestNewAdvice = vm::loadSuggestions,
+            onBack = { showAiSuggestions = false }
         )
         return
     }
@@ -132,7 +143,12 @@ fun AppRouter(container: AppContainer) {
                     onRejectCut = vm::rejectCut,
                     onSetManualLimit = vm::setManualLimit,
                     onResetRejected = vm::resetRejectedCuts,
-                    onLoadSuggestions = vm::loadSuggestions,
+                    onLoadSuggestions = {
+                        showAiSuggestions = true
+                        if (state.suggestions.isEmpty() && !state.isLoadingSuggestions) {
+                            vm.loadSuggestions()
+                        }
+                    },
                     onSeeTransactions = { currentTab = AppTab.TRANSACTIONS }
                 )
                 AppTab.SAVINGS -> SavingsPage(

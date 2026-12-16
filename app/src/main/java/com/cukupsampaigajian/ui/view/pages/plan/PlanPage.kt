@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -29,11 +30,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import com.cukupsampaigajian.ui.theme.AmountTextStyle
 import com.cukupsampaigajian.ui.uistates.MainUiState
 import com.cukupsampaigajian.ui.view.components.elements.SuggestionCard
@@ -54,6 +60,14 @@ fun PlanPage(
     val plan = state.cutPlan
     val forecast = state.forecast
     val customTargets = remember(plan?.cuts) { mutableStateMapOf<String, Long>() }
+    var recalculatingMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(recalculatingMessage) {
+        if (recalculatingMessage != null) {
+            delay(350L)
+            recalculatingMessage = null
+        }
+    }
 
     val daysLeft = if (forecast != null) {
         ChronoUnit.DAYS.between(DateUtils.todayJakarta(), forecast.paydayDate).coerceAtLeast(1L)
@@ -78,9 +92,10 @@ fun PlanPage(
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
-                if (!plan?.rejectedCategoryIds.isNullOrEmpty() || customTargets.isNotEmpty()) {
+                if (!plan?.rejectedCategoryIds.isNullOrEmpty() || customTargets.isNotEmpty() || plan?.cuts?.any { it.isManual } == true) {
                     TextButton(
                         onClick = {
+                            recalculatingMessage = "Mengembalikan semua kategori..."
                             customTargets.clear()
                             onResetRejected()
                         }
@@ -332,6 +347,7 @@ fun PlanPage(
                         ) {
                             OutlinedButton(
                                 onClick = {
+                                    recalculatingMessage = "Membiarkan ${cut.categoryName} dan menghitung ulang..."
                                     customTargets.remove(cut.categoryId)
                                     onRejectCut(cut.categoryId)
                                 },
@@ -342,6 +358,7 @@ fun PlanPage(
                             }
                             IconButton(
                                 onClick = {
+                                    recalculatingMessage = "Menurunkan ${cut.categoryName} ke Rp 0..."
                                     customTargets[cut.categoryId] = 0L
                                     onSetManualLimit(cut.categoryId, 0L)
                                 }
@@ -419,5 +436,29 @@ fun PlanPage(
                 SuggestionCard(suggestion = suggestion)
             }
         }
+    }
+
+    recalculatingMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = {},
+            containerColor = MaterialTheme.colorScheme.surface,
+            confirmButton = {},
+            text = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.5.dp
+                    )
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        )
     }
 }
