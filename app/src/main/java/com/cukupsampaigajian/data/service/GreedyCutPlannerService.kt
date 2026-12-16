@@ -19,76 +19,115 @@ class GreedyCutPlannerService {
         transactions: List<Transaction>,
         cycleStart: LocalDate,
         rejectedCategoryIds: Set<String> = emptySet(),
-        today: LocalDate = LocalDate.now()
+        today: LocalDate = LocalDate.now(),
+        manualDailyLimits: Map<String, Long> = emptyMap()
     ): CutPlan {
-        if (forecast.gapToPayday <= 0L) {
-            return CutPlan(
-                cuts = emptyList(),
-                coveredGap = 0L,
-                shortfall = 0L,
-                rejectedCategoryIds = rejectedCategoryIds
-            )
-        }
-
         val elapsedDays = (ChronoUnit.DAYS.between(cycleStart, today).toInt() + 1).coerceAtLeast(1)
         val remainingDays = ChronoUnit.DAYS.between(today, forecast.paydayDate).toInt().coerceAtLeast(1)
 
-        val candidates = categories
-            .filter { !it.isFixed && it.id !in rejectedCategoryIds }
+        val spendings = categories
+            .filter { !it.isFixed }
             .mapNotNull { category ->
                 val spent = transactions
                     .filter { !it.deleted && it.categoryId == category.id && !it.occurredOn.isBefore(cycleStart) }
                     .sumOf { it.amount }
                 val currentDaily = (spent.toDouble() / elapsedDays.toDouble()).roundToLong()
-                if (currentDaily <= category.floorPerDay) return@mapNotNull null
-                val maxCapCutPerDay = (currentDaily * MAX_CUT_RATIO).roundToLong()
-                val aboveFloorPerDay = (currentDaily - category.floorPerDay).coerceAtLeast(0L)
-                val dailyRoom = min(maxCapCutPerDay, aboveFloorPerDay)
-                if (dailyRoom <= 0L) return@mapNotNull null
-                Candidate(
-                    category = category,
-                    currentDaily = currentDaily,
-                    dailyRoom = dailyRoom,
-                    totalRoom = dailyRoom * remainingDays
+                if (currentDaily <= category.floorPerDay) null else Spending(category, currentDaily)
+            }
+
+        val manualItems = spendings
+            .filter { it.category.id in manualDailyLimits }
+            .map { spending ->
+                val limit = manualDailyLimits.getValue(spending.category.id)
+                    .coerceIn(spending.category.floorPerDay, spending.currentDaily)
+                val dailyCut = spending.currentDaily - limit
+                spending.toItem(
+                    suggestedDailyLimit = limit,
+                    totalCycleSaving = dailyCut * remainingDays,
+                    reason = if (dailyCut > 0L) {
+                        "Batas harian kamu ${CurrencyFormatter.formatRupiah(limit)}, hemat ${CurrencyFormatter.formatRupiah(dailyCut * remainingDays)} sampai gajian."
+                    } else {
+                        "Tidak dikurangi."
+                    },
+                    isManual = true
                 )
             }
+        val manualSaving = manualItems.sumOf { it.totalCycleSaving }
+        var remainingGap = (forecast.gapToPayday - manualSaving).coerceAtLeast(0L)
+
+        val candidates = spendings
+            .filter { it.category.id !in rejectedCategoryIds && it.category.id !in manualDailyLimits }
+            .map { spending ->
+                val maxCapCutPerDay = (spending.currentDaily * MAX_CUT_RATIO).roundToLong()
+                val aboveFloorPerDay = (spending.currentDaily - spending.category.floorPerDay).coerceAtLeast(0L)
+                val dailyRoom = min(maxCapCutPerDay, aboveFloorPerDay)
+                Candidate(spending, dailyRoom, dailyRoom * remainingDays)
+            }
+            .filter { it.dailyRoom > 0L }
             .sortedByDescending { it.totalRoom }
 
-        var remainingGap = forecast.gapToPayday
-        val selectedCuts = mutableListOf<CutItem>()
-
+        val greedyItems = mutableListOf<CutItem>()
         for (candidate in candidates) {
             if (remainingGap <= 0L) break
             val takeTotal = min(candidate.totalRoom, remainingGap)
             val dailyCut = ((takeTotal + remainingDays - 1) / remainingDays).coerceAtMost(candidate.dailyRoom)
             val actualTotal = dailyCut * remainingDays
-            val suggestedDaily = (candidate.currentDaily - dailyCut).coerceAtLeast(candidate.category.floorPerDay)
-            selectedCuts.add(
-                CutItem(
-                    categoryId = candidate.category.id,
-                    categoryName = candidate.category.name,
-                    currentDailySpend = candidate.currentDaily,
-                    suggestedDailyLimit = suggestedDaily,
-                    floorPerDay = candidate.category.floorPerDay,
+            greedyItems.add(
+                candidate.spending.toItem(
+                    suggestedDailyLimit = (candidate.spending.currentDaily - dailyCut)
+                        .coerceAtLeast(candidate.spending.category.floorPerDay),
                     totalCycleSaving = actualTotal,
-                    reason = "Kurangi ${CurrencyFormatter.formatRupiah(dailyCut)}/hari agar hemat ${CurrencyFormatter.formatRupiah(actualTotal)} sampai gajian."
+                    reason = "Kurangi ${CurrencyFormatter.formatRupiah(dailyCut)}/hari agar hemat ${CurrencyFormatter.formatRupiah(actualTotal)} sampai gajian.",
+                    isManual = false
                 )
             )
             remainingGap = (remainingGap - actualTotal).coerceAtLeast(0L)
         }
 
-        val covered = (forecast.gapToPayday - remainingGap).coerceAtLeast(0L)
+        val cuts = manualItems.filter { it.totalCycleSaving > 0L } + greedyItems
+        val covered = min(forecast.gapToPayday.coerceAtLeast(0L), manualSaving + greedyItems.sumOf { it.totalCycleSaving })
+        val byCategory = (manualItems + greedyItems).associateBy { it.categoryId }
+        val adjustable = spendings.map { spending ->
+            byCategory[spending.category.id] ?: spending.toItem(
+                suggestedDailyLimit = spending.currentDaily,
+                totalCycleSaving = 0L,
+                reason = "",
+                isManual = false
+            )
+        }
+
         return CutPlan(
-            cuts = selectedCuts,
+            cuts = cuts,
             coveredGap = covered,
             shortfall = remainingGap,
-            rejectedCategoryIds = rejectedCategoryIds
+            rejectedCategoryIds = rejectedCategoryIds,
+            adjustable = adjustable
         )
     }
 
-    private data class Candidate(
+    private fun Spending.toItem(
+        suggestedDailyLimit: Long,
+        totalCycleSaving: Long,
+        reason: String,
+        isManual: Boolean
+    ) = CutItem(
+        categoryId = category.id,
+        categoryName = category.name,
+        currentDailySpend = currentDaily,
+        suggestedDailyLimit = suggestedDailyLimit,
+        floorPerDay = category.floorPerDay,
+        totalCycleSaving = totalCycleSaving,
+        reason = reason,
+        isManual = isManual
+    )
+
+    private data class Spending(
         val category: Category,
-        val currentDaily: Long,
+        val currentDaily: Long
+    )
+
+    private data class Candidate(
+        val spending: Spending,
         val dailyRoom: Long,
         val totalRoom: Long
     )

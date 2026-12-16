@@ -59,14 +59,16 @@ data class CutItem(
     val suggestedDailyLimit: Long,
     val floorPerDay: Long,
     val totalCycleSaving: Long,
-    val reason: String
+    val reason: String,
+    val isManual: Boolean = false
 )
 
 data class CutPlan(
     val cuts: List<CutItem>,
     val coveredGap: Long,
     val shortfall: Long,
-    val rejectedCategoryIds: Set<String>
+    val rejectedCategoryIds: Set<String>,
+    val adjustable: List<CutItem> = emptyList()
 )
 
 data class Suggestion(

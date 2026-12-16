@@ -31,6 +31,7 @@ class MainViewModel(
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
     private val rejectedCategories = MutableStateFlow<Set<String>>(emptySet())
+    private val manualLimits = MutableStateFlow<Map<String, Long>>(emptyMap())
 
     init {
         viewModelScope.launch {
@@ -65,7 +66,8 @@ class MainViewModel(
                 container.savingsRepository.observeGoals(),
                 rejectedCategories,
                 container.localPreferences.captureEnabled,
-                container.telegramLinkRepository.status
+                container.telegramLinkRepository.status,
+                manualLimits
             ) { values ->
                 @Suppress("UNCHECKED_CAST")
                 val profile = values[0] as com.cukupsampaigajian.ui.model.UserProfile
@@ -80,6 +82,8 @@ class MainViewModel(
                 val rejected = values[5] as Set<String>
                 val captureEnabled = values[6] as Boolean
                 val telegramStatus = values[7] as com.cukupsampaigajian.ui.model.TelegramLinkStatus
+                @Suppress("UNCHECKED_CAST")
+                val manual = values[8] as Map<String, Long>
 
                 val cycle = container.authProfileRepository.currentPayCycle()
                 val plannedSavings = (goals
@@ -100,7 +104,8 @@ class MainViewModel(
                     transactions = transactions,
                     cycleStart = cycle.startDate,
                     rejectedCategoryIds = rejected,
-                    today = DateUtils.todayJakarta()
+                    today = DateUtils.todayJakarta(),
+                    manualDailyLimits = manual
                 )
 
                 _uiState.value.copy(
@@ -279,6 +284,14 @@ class MainViewModel(
 
     fun rejectCut(categoryId: String) {
         rejectedCategories.update { it + categoryId }
+    }
+
+    fun setManualLimit(categoryId: String, dailyLimit: Long) {
+        manualLimits.update { it + (categoryId to dailyLimit) }
+    }
+
+    fun clearManualLimit(categoryId: String) {
+        manualLimits.update { it - categoryId }
     }
 
     fun resetRejectedCuts() {
