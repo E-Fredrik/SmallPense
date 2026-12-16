@@ -21,7 +21,13 @@ interface AuthProfileRepository {
     suspend fun signUpWithEmail(email: String, password: String): Result<Boolean>
     suspend fun signOut()
     fun openAuthFlow()
-    suspend fun saveProfile(paydayDay: Int, monthlyIncome: Long, estimatedDailySpend: Long)
+    suspend fun saveProfile(
+        paydayDay: Int,
+        monthlyIncome: Long,
+        estimatedDailySpend: Long,
+        targetEndBalance: Long = 0L
+    )
+    suspend fun updateTargetEndBalance(targetEndBalance: Long)
     fun currentPayCycle(): PayCycle
 }
 
@@ -35,7 +41,8 @@ class DefaultAuthProfileRepository(
             userId = supabase?.auth?.currentUserOrNull()?.id ?: "local-user",
             paydayDay = prefs.paydayDay,
             monthlyIncome = prefs.monthlyIncome,
-            estimatedDailySpend = prefs.estimatedDailySpend
+            estimatedDailySpend = prefs.estimatedDailySpend,
+            targetEndBalance = prefs.targetEndBalance
         )
     )
     override val profile: StateFlow<UserProfile> = _profile.asStateFlow()
@@ -89,28 +96,48 @@ class DefaultAuthProfileRepository(
         _isOnboardingComplete.value = false
     }
 
-    override suspend fun saveProfile(paydayDay: Int, monthlyIncome: Long, estimatedDailySpend: Long) {
+    override suspend fun saveProfile(
+        paydayDay: Int,
+        monthlyIncome: Long,
+        estimatedDailySpend: Long,
+        targetEndBalance: Long
+    ) {
         prefs.paydayDay = paydayDay
         prefs.monthlyIncome = monthlyIncome
         prefs.estimatedDailySpend = estimatedDailySpend
+        prefs.targetEndBalance = targetEndBalance
         prefs.onboardingComplete = true
         val userId = supabase?.auth?.currentUserOrNull()?.id ?: _profile.value.userId
         _profile.value = UserProfile(
             userId = userId,
             paydayDay = paydayDay.coerceIn(1, 28),
             monthlyIncome = monthlyIncome.coerceAtLeast(0L),
-            estimatedDailySpend = estimatedDailySpend.coerceAtLeast(0L)
+            estimatedDailySpend = estimatedDailySpend.coerceAtLeast(0L),
+            targetEndBalance = targetEndBalance.coerceAtLeast(0L)
         )
         _isOnboardingComplete.value = true
+        upsertRemoteProfile(_profile.value)
+    }
+
+    override suspend fun updateTargetEndBalance(targetEndBalance: Long) {
+        val clamped = targetEndBalance.coerceAtLeast(0L)
+        prefs.targetEndBalance = clamped
+        val updated = _profile.value.copy(targetEndBalance = clamped)
+        _profile.value = updated
+        upsertRemoteProfile(updated)
+    }
+
+    private suspend fun upsertRemoteProfile(profile: UserProfile) {
         val client = supabase ?: return
         val remoteUserId = client.auth.currentUserOrNull()?.id ?: return
         runCatching {
             client.from("profiles").upsert(
                 ProfileDto(
                     userId = remoteUserId,
-                    paydayDay = _profile.value.paydayDay,
-                    monthlyIncome = _profile.value.monthlyIncome,
-                    estimatedDailySpend = _profile.value.estimatedDailySpend
+                    paydayDay = profile.paydayDay,
+                    monthlyIncome = profile.monthlyIncome,
+                    estimatedDailySpend = profile.estimatedDailySpend,
+                    targetEndBalance = profile.targetEndBalance
                 )
             )
         }

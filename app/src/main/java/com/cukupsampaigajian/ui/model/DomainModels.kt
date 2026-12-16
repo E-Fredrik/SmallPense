@@ -9,7 +9,8 @@ data class UserProfile(
     val userId: String,
     val paydayDay: Int,
     val monthlyIncome: Long,
-    val estimatedDailySpend: Long
+    val estimatedDailySpend: Long,
+    val targetEndBalance: Long = 0L
 )
 
 data class Category(

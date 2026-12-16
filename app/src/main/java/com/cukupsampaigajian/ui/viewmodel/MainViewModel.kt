@@ -76,10 +76,10 @@ class MainViewModel(
                 val telegramStatus = values[7] as com.cukupsampaigajian.ui.model.TelegramLinkStatus
 
                 val cycle = container.authProfileRepository.currentPayCycle()
-                val plannedSavings = goals
+                val plannedSavings = (goals
                     .firstOrNull { it.kind == SavingsKind.TARGET }
                     ?.remainingAmount
-                    ?: 0L
+                    ?: 0L) + profile.targetEndBalance
 
                 val forecast = container.forecaster.forecast(
                     cycle = cycle,
@@ -215,9 +215,25 @@ class MainViewModel(
         _uiState.update { it.copy(authError = null, authNotice = null) }
     }
 
-    fun completeOnboarding(paydayDay: Int, monthlyIncome: Long, estimatedDailySpend: Long) {
+    fun completeOnboarding(
+        paydayDay: Int,
+        monthlyIncome: Long,
+        estimatedDailySpend: Long,
+        targetEndBalance: Long = 0L
+    ) {
         viewModelScope.launch {
-            container.authProfileRepository.saveProfile(paydayDay, monthlyIncome, estimatedDailySpend)
+            container.authProfileRepository.saveProfile(
+                paydayDay = paydayDay,
+                monthlyIncome = monthlyIncome,
+                estimatedDailySpend = estimatedDailySpend,
+                targetEndBalance = targetEndBalance
+            )
+        }
+    }
+
+    fun updateTargetEndBalance(targetEndBalance: Long) {
+        viewModelScope.launch {
+            container.authProfileRepository.updateTargetEndBalance(targetEndBalance)
         }
     }
 

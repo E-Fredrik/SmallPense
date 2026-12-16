@@ -23,6 +23,10 @@ class LocalPreferences(context: Context) {
         get() = prefs.getLong(KEY_ESTIMATED_DAILY_SPEND, 50_000L)
         set(value) = prefs.edit().putLong(KEY_ESTIMATED_DAILY_SPEND, value.coerceAtLeast(0L)).apply()
 
+    var targetEndBalance: Long
+        get() = prefs.getLong(KEY_TARGET_END_BALANCE, 0L)
+        set(value) = prefs.edit().putLong(KEY_TARGET_END_BALANCE, value.coerceAtLeast(0L)).apply()
+
     var onboardingComplete: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
         set(value) = prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETE, value).apply()
@@ -37,6 +41,7 @@ class LocalPreferences(context: Context) {
         private const val KEY_PAYDAY_DAY = "payday_day"
         private const val KEY_MONTHLY_INCOME = "monthly_income"
         private const val KEY_ESTIMATED_DAILY_SPEND = "estimated_daily_spend"
+        private const val KEY_TARGET_END_BALANCE = "target_end_balance"
         private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
     }
 }
