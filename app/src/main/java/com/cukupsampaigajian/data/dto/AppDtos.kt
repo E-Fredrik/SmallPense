@@ -54,6 +54,17 @@ data class WhatsappLinkDto(
 )
 
 @Serializable
+data class TelegramLinkDto(
+    @SerialName("user_id") val userId: String,
+    @SerialName("chat_id") val chatId: Long? = null,
+    val username: String? = null,
+    @SerialName("link_code") val linkCode: String? = null,
+    @SerialName("code_expires_at") val codeExpiresAt: String? = null,
+    @SerialName("linked_at") val linkedAt: String? = null,
+    @SerialName("reminder_channel") val reminderChannel: String = "app"
+)
+
+@Serializable
 data class ForecastSnapshotDto(
     @SerialName("user_id") val userId: String,
     @SerialName("run_out_on") val runOutOn: String,

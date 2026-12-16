@@ -37,6 +37,7 @@ android {
             "SUPABASE_ANON_KEY",
             "\"${envProps.getProperty("SUPABASE_PUBLISHABLE_KEY", envProps.getProperty("SUPABASE_ANON_KEY", ""))}\""
         )
+        buildConfigField("String", "TELEGRAM_BOT_USERNAME", "\"${envProps.getProperty("TELEGRAM_BOT_USERNAME", "")}\"")
         buildConfigField("String", "GOWA_BASE_URL", "\"${envProps.getProperty("GOWA_BASE_URL", "")}\"")
     }
 

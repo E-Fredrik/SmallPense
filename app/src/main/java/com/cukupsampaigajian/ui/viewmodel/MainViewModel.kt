@@ -4,12 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.cukupsampaigajian.data.container.AppContainer
+import com.cukupsampaigajian.enum.ReminderChannel
 import com.cukupsampaigajian.enum.SavingsKind
 import com.cukupsampaigajian.enum.TransactionSource
 import com.cukupsampaigajian.ui.model.SavingsGoal
 import com.cukupsampaigajian.ui.model.Transaction
 import com.cukupsampaigajian.ui.uistates.MainUiState
 import com.cukupsampaigajian.utils.DateUtils
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,6 +34,7 @@ class MainViewModel(
             container.categoryRepository.ensureDefaults()
             container.savingsRepository.ensureDefaults()
             container.whatsappLinkRepository.refreshStatus()
+            container.telegramLinkRepository.refreshStatus()
         }
 
         viewModelScope.launch {
@@ -43,7 +46,8 @@ class MainViewModel(
                 container.savingsRepository.observeGoals(),
                 rejectedCategories,
                 container.whatsappLinkRepository.status,
-                container.localPreferences.captureEnabled
+                container.localPreferences.captureEnabled,
+                container.telegramLinkRepository.status
             ) { values ->
                 @Suppress("UNCHECKED_CAST")
                 val profile = values[0] as com.cukupsampaigajian.ui.model.UserProfile
@@ -58,6 +62,7 @@ class MainViewModel(
                 val rejected = values[5] as Set<String>
                 val waStatus = values[6] as com.cukupsampaigajian.ui.model.WhatsappLinkStatus
                 val captureEnabled = values[7] as Boolean
+                val telegramStatus = values[8] as com.cukupsampaigajian.ui.model.TelegramLinkStatus
 
                 val cycle = container.authProfileRepository.currentPayCycle()
                 val plannedSavings = goals
@@ -93,6 +98,7 @@ class MainViewModel(
                     cutPlan = cutPlan,
                     savingsGoals = goals,
                     whatsappStatus = waStatus,
+                    telegramStatus = telegramStatus,
                     captureEnabled = captureEnabled,
                     errorMessage = null
                 )
@@ -275,8 +281,36 @@ class MainViewModel(
         }
     }
 
+    fun generateTelegramCode() {
+        viewModelScope.launch {
+            container.telegramLinkRepository.generateLinkCode()
+            repeat(TELEGRAM_POLL_ATTEMPTS) {
+                delay(TELEGRAM_POLL_INTERVAL_MS)
+                container.telegramLinkRepository.refreshStatus()
+                if (container.telegramLinkRepository.status.value.isLinked) return@launch
+            }
+        }
+    }
+
+    fun refreshTelegramStatus() {
+        viewModelScope.launch {
+            container.telegramLinkRepository.refreshStatus()
+        }
+    }
+
+    fun setReminderChannel(channel: ReminderChannel) {
+        viewModelScope.launch {
+            container.telegramLinkRepository.setReminderChannel(channel)
+        }
+    }
+
     fun toggleNotificationCapture(enabled: Boolean) {
         container.localPreferences.setCaptureEnabled(enabled)
+    }
+
+    private companion object {
+        const val TELEGRAM_POLL_ATTEMPTS = 40
+        const val TELEGRAM_POLL_INTERVAL_MS = 3_000L
     }
 
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {

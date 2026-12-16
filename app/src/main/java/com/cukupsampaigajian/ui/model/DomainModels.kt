@@ -1,5 +1,6 @@
 package com.cukupsampaigajian.ui.model
 
+import com.cukupsampaigajian.enum.ReminderChannel
 import com.cukupsampaigajian.enum.SavingsKind
 import com.cukupsampaigajian.enum.TransactionSource
 import java.time.LocalDate
@@ -93,4 +94,13 @@ data class WhatsappLinkStatus(
     val phoneNumber: String?,
     val pendingCode: String?,
     val codeExpiresAtIso: String?
+)
+
+data class TelegramLinkStatus(
+    val isLinked: Boolean,
+    val username: String?,
+    val pendingCode: String?,
+    val codeExpiresAtIso: String?,
+    val deepLink: String?,
+    val reminderChannel: ReminderChannel
 )

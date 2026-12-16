@@ -4,7 +4,9 @@ import com.cukupsampaigajian.ui.model.Category
 import com.cukupsampaigajian.ui.model.CutPlan
 import com.cukupsampaigajian.ui.model.ForecastResult
 import com.cukupsampaigajian.ui.model.SavingsGoal
+import com.cukupsampaigajian.enum.ReminderChannel
 import com.cukupsampaigajian.ui.model.Suggestion
+import com.cukupsampaigajian.ui.model.TelegramLinkStatus
 import com.cukupsampaigajian.ui.model.Transaction
 import com.cukupsampaigajian.ui.model.UserProfile
 import com.cukupsampaigajian.ui.model.WhatsappLinkStatus
@@ -27,6 +29,7 @@ data class MainUiState(
     val isLoadingSuggestions: Boolean = false,
     val savingsGoals: List<SavingsGoal> = emptyList(),
     val whatsappStatus: WhatsappLinkStatus = WhatsappLinkStatus(false, null, null, null),
+    val telegramStatus: TelegramLinkStatus = TelegramLinkStatus(false, null, null, null, null, ReminderChannel.APP),
     val captureEnabled: Boolean = true,
     val lastDeletedTransactionId: String? = null,
     val errorMessage: String? = null
