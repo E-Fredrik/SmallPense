@@ -98,6 +98,16 @@ serve(async (req) => {
     await supabase
       .from("telegram_links")
       .update({
+        chat_id: null,
+        username: null,
+        linked_at: null,
+      })
+      .eq("chat_id", chatId)
+      .neq("user_id", linkRow.user_id);
+
+    const { error: linkError } = await supabase
+      .from("telegram_links")
+      .update({
         chat_id: chatId,
         username,
         link_code: null,
@@ -105,6 +115,11 @@ serve(async (req) => {
         linked_at: nowIso,
       })
       .eq("user_id", linkRow.user_id);
+
+    if (linkError) {
+      await sendTelegramReply(chatId, "Gagal menautkan Telegram, silakan coba lagi dari aplikasi.");
+      return new Response(JSON.stringify({ ok: false }));
+    }
 
     await sendTelegramReply(
       chatId,
