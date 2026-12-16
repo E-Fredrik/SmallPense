@@ -123,8 +123,8 @@ fun HomePage(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "Sisa Anggaran",
-                                style = MaterialTheme.typography.bodyMedium,
+                                text = "Sisa Uang Bulan Ini",
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
@@ -134,7 +134,7 @@ fun HomePage(
                             )
                             if (monthlyIncome > 0L) {
                                 Text(
-                                    text = "Dari ${CurrencyFormatter.formatRupiah(monthlyIncome)}",
+                                    text = "Dari total ${CurrencyFormatter.formatRupiah(monthlyIncome)}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -153,8 +153,8 @@ fun HomePage(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "Rata-rata Harian",
-                                style = MaterialTheme.typography.bodyMedium,
+                                text = "Rata-rata Belanja / Hari",
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
@@ -163,9 +163,9 @@ fun HomePage(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Batas aman ${CurrencyFormatter.formatRupiah(safeDaily)}",
+                                text = "Batas aman ${CurrencyFormatter.formatRupiah(safeDaily)}/hr",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }

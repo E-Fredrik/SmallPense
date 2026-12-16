@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DirectionsBus
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalCafe
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -15,8 +17,11 @@ import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -71,78 +76,122 @@ fun RunOutCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val onTrack = forecast.isOnTrack
-    val containerColor = if (onTrack) colors.primaryContainer else colors.errorContainer
-    val contentColor = if (onTrack) colors.onPrimaryContainer else colors.onErrorContainer
-    val accentColor = if (onTrack) colors.primary else colors.error
-    val daysToPayday = ChronoUnit.DAYS.between(DateUtils.todayJakarta(), forecast.paydayDate).coerceAtLeast(1L)
-    val coveredDays = ChronoUnit.DAYS.between(DateUtils.todayJakarta(), forecast.runOutDate).coerceIn(0L, daysToPayday)
+    val statusBg = if (onTrack) Color(0xFFDCFCE7) else Color(0xFFFEE2E2)
+    val statusFg = if (onTrack) Color(0xFF14532D) else Color(0xFF7F1D1D)
+    val barColor = if (onTrack) Color(0xFF16A34A) else colors.error
+    val statusLabel = when {
+        onTrack && targetEndBalance > 0L -> "Target sisa tercapai"
+        onTrack -> "Aman sampai gajian"
+        else -> "Perlu hemat"
+    }
+    val today = DateUtils.todayJakarta()
+    val daysToPayday = ChronoUnit.DAYS.between(today, forecast.paydayDate).coerceAtLeast(1L)
+    val coveredDays = ChronoUnit.DAYS.between(today, forecast.runOutDate).coerceIn(0L, daysToPayday)
     val coverage = coveredDays.toFloat() / daysToPayday.toFloat()
 
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor)
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "Uang cukup sampai",
-                style = MaterialTheme.typography.bodyMedium,
-                color = contentColor
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = DateUtils.formatShortDate(forecast.runOutDate),
-                style = MaterialTheme.typography.displayLarge,
-                color = contentColor
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            LinearProgressIndicator(
-                progress = { coverage },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .semantics { contentDescription = "Uang cukup $coveredDays dari $daysToPayday hari sampai gajian" },
-                color = accentColor,
-                trackColor = colors.surface
-            )
-            Spacer(modifier = Modifier.height(6.dp))
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Hari ini",
+                    text = "Status Uang Bulanan",
                     style = MaterialTheme.typography.labelMedium,
-                    color = contentColor
+                    color = colors.onSurfaceVariant
                 )
-                Text(
-                    text = "Gajian ${DateUtils.formatShortDate(forecast.paydayDate)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = contentColor
-                )
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = statusBg
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (onTrack) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
+                            contentDescription = null,
+                            tint = statusFg,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = statusLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = statusFg
+                        )
+                    }
+                }
             }
-            if (forecast.lowConfidence) {
-                Spacer(modifier = Modifier.height(6.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Perkiraan masih belajar",
+                    text = if (onTrack && projectedDelta >= 0L) {
+                        "Proyeksi sisa ${CurrencyFormatter.formatRupiah(projectedDelta + targetEndBalance)}"
+                    } else {
+                        "Habis ${DateUtils.formatShortDate(forecast.runOutDate)}"
+                    },
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.onSurface
+                )
+                val subtitle = if (onTrack) {
+                    "Saat gajian ${DateUtils.formatShortDate(forecast.paydayDate)} • Pengeluaran aman"
+                } else {
+                    "Gajian ${DateUtils.formatShortDate(forecast.paydayDate)} • Kurang ${CurrencyFormatter.formatRupiah(forecast.gapToPayday)}"
+                }
+                Text(
+                    text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = contentColor
+                    color = colors.onSurfaceVariant
                 )
+                if (forecast.lowConfidence) {
+                    Text(
+                        text = "Perkiraan masih belajar (< 7 hari)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.primary
+                    )
+                }
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            val summary = if (onTrack) {
-                "Pengeluaranmu masih aman sampai gajian."
-            } else {
-                "Perlu hemat ${CurrencyFormatter.formatRupiah(forecast.gapToPayday)} agar cukup sampai gajian."
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LinearProgressIndicator(
+                    progress = { coverage },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .semantics { contentDescription = "Uang cukup $coveredDays dari $daysToPayday hari sampai gajian" },
+                    color = barColor,
+                    trackColor = colors.surfaceVariant
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Hari ini (${DateUtils.formatShortDate(today)})",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Gajian (${DateUtils.formatShortDate(forecast.paydayDate)})",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant
+                    )
+                }
             }
-            Text(
-                text = summary,
-                style = MaterialTheme.typography.bodyLarge,
-                color = contentColor
-            )
+
             if (onEditTarget != null) {
-                Spacer(modifier = Modifier.height(10.dp))
+                HorizontalDivider(color = colors.outlineVariant)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -152,18 +201,38 @@ fun RunOutCard(
                         Text(
                             text = "Target sisa saat gajian: ${CurrencyFormatter.formatRupiah(targetEndBalance)}",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = contentColor
+                            color = colors.onSurfaceVariant
                         )
                         if (targetEndBalance > 0L) {
                             Text(
                                 text = targetStatusText(projectedDelta),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = contentColor
+                                color = if (projectedDelta >= 0L) Color(0xFF16A34A) else colors.error
                             )
                         }
                     }
-                    TextButton(onClick = onEditTarget) {
-                        Text(text = "Ubah", color = accentColor)
+                    Surface(
+                        onClick = onEditTarget,
+                        shape = RoundedCornerShape(10.dp),
+                        color = colors.primaryContainer
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = null,
+                                tint = colors.onPrimaryContainer,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Ubah",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.onPrimaryContainer
+                            )
+                        }
                     }
                 }
             }
