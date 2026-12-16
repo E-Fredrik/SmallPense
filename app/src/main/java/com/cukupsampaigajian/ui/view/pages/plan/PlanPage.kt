@@ -59,7 +59,8 @@ fun PlanPage(
 ) {
     val plan = state.cutPlan
     val forecast = state.forecast
-    val customTargets = remember(plan?.cuts) { mutableStateMapOf<String, Long>() }
+    val displayedCuts = plan?.adjustable.orEmpty().filter { it.categoryId !in plan?.rejectedCategoryIds.orEmpty() }
+    val customTargets = remember(plan?.adjustable) { mutableStateMapOf<String, Long>() }
     var recalculatingMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(recalculatingMessage) {
@@ -130,7 +131,7 @@ fun PlanPage(
             }
         }
 
-        if (plan == null || plan.cuts.isEmpty()) {
+        if (plan == null || displayedCuts.isEmpty() || (forecast?.isOnTrack == true && plan.cuts.isEmpty())) {
             item {
                 val safeDaily = ((forecast?.remainingBudget ?: 0L).coerceAtLeast(0L) / daysLeft)
                 val surplusDaily = (safeDaily - (forecast?.dailyBurnRate ?: 0L)).coerceAtLeast(0L)
@@ -211,7 +212,7 @@ fun PlanPage(
             }
         } else {
             val totalGap = (forecast?.gapToPayday ?: 0L).coerceAtLeast(0L)
-            val totalPlannedSaving = plan.cuts.sumOf { cut ->
+            val totalPlannedSaving = displayedCuts.sumOf { cut ->
                 val target = customTargets[cut.categoryId] ?: cut.suggestedDailyLimit
                 ((cut.currentDailySpend - target).coerceAtLeast(0L)) * daysLeft
             }
@@ -244,7 +245,7 @@ fun PlanPage(
                 }
             }
 
-            itemsIndexed(plan.cuts, key = { _, cut -> cut.categoryId }) { index, cut ->
+            itemsIndexed(displayedCuts, key = { _, cut -> cut.categoryId }) { index, cut ->
                 val currentLimit = customTargets[cut.categoryId] ?: cut.suggestedDailyLimit
                 val dailySaving = (cut.currentDailySpend - currentLimit).coerceAtLeast(0L)
                 val minBound = 0L
@@ -272,19 +273,35 @@ fun PlanPage(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Potensi hemat ${CurrencyFormatter.formatRupiah(dailySaving)} / hari",
+                                    text = if (dailySaving > 0L) {
+                                        "Potensi hemat ${CurrencyFormatter.formatRupiah(dailySaving)} / hari"
+                                    } else {
+                                        "Tidak perlu dipotong"
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = if (dailySaving > 0L) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
                                 )
                             }
                             Surface(
                                 shape = RoundedCornerShape(999.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer
+                                color = if (dailySaving > 0L) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                }
                             ) {
                                 Text(
-                                    text = "Prioritas ${index + 1}",
+                                    text = if (dailySaving > 0L) "Prioritas ${index + 1}" else "Aman",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    color = if (dailySaving > 0L) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                 )
                             }
