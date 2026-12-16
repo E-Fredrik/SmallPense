@@ -138,7 +138,7 @@ serve(async (req) => {
       .from("transactions")
       .select("id, amount, merchant")
       .eq("user_id", userId)
-      .eq("source", "whatsapp")
+      .eq("source", "telegram")
       .eq("deleted", false)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -208,7 +208,7 @@ serve(async (req) => {
     amount,
     category_id: category.id,
     merchant,
-    source: "whatsapp",
+    source: "telegram",
     occurred_on: nowIso.slice(0, 10),
     created_at: nowIso,
     updated_at: nowIso,
