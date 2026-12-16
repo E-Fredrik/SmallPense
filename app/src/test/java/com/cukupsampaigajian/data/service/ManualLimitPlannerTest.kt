@@ -68,6 +68,18 @@ class ManualLimitPlannerTest {
     }
 
     @Test
+    fun zeroLimitDropsTheCategoryEntirelyEvenBelowItsFloor() {
+        val plan = planner.plan(
+            forecast(300_000L), categories, transactions, start, emptySet(), today,
+            manualDailyLimits = mapOf("jajan" to 0L)
+        )
+        val jajan = plan.cuts.first { it.categoryId == "jajan" }
+        assertTrue(jajan.isManual)
+        assertEquals(0L, jajan.suggestedDailyLimit)
+        assertEquals(30_000L * 15, jajan.totalCycleSaving)
+    }
+
+    @Test
     fun rejectedCategoryGetsNoCutAndStaysAdjustableAtCurrentSpend() {
         val plan = planner.plan(forecast(300_000L), categories, transactions, start, setOf("jajan"), today)
         assertTrue(plan.cuts.none { it.categoryId == "jajan" })

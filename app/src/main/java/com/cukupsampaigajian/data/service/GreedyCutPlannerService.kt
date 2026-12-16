@@ -38,8 +38,8 @@ class GreedyCutPlannerService {
         val manualItems = spendings
             .filter { it.category.id in manualDailyLimits }
             .map { spending ->
-                val limit = manualDailyLimits.getValue(spending.category.id)
-                    .coerceIn(spending.category.floorPerDay, spending.currentDaily)
+                val requested = manualDailyLimits.getValue(spending.category.id)
+                val limit = if (requested <= 0L) 0L else requested.coerceIn(spending.category.floorPerDay, spending.currentDaily)
                 val dailyCut = spending.currentDaily - limit
                 spending.toItem(
                     suggestedDailyLimit = limit,
