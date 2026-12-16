@@ -108,18 +108,26 @@ class MainViewModel(
 
     fun signIn(email: String, password: String, onSuccess: () -> Unit) {
         viewModelScope.launch {
-            _uiState.update { it.copy(authLoading = true, authError = null) }
+            _uiState.update { it.copy(authLoading = true, authError = null, authNotice = null) }
             val result = container.authProfileRepository.signInWithEmail(email, password)
             result.fold(
                 onSuccess = {
-                    _uiState.update { it.copy(authLoading = false, authError = null, isSignedIn = true) }
+                    _uiState.update {
+                        it.copy(
+                            authLoading = false,
+                            authError = null,
+                            authNotice = null,
+                            pendingVerificationEmail = null,
+                            isSignedIn = true
+                        )
+                    }
                     onSuccess()
                 },
                 onFailure = { err ->
                     _uiState.update {
                         it.copy(
                             authLoading = false,
-                            authError = err.message ?: "Gagal masuk. Periksa email dan kata sandi."
+                            authError = err.message ?: "Gagal masuk. Periksa email, kata sandi, atau verifikasi emailmu."
                         )
                     }
                 }
@@ -127,14 +135,34 @@ class MainViewModel(
         }
     }
 
-    fun signUp(email: String, password: String, onSuccess: () -> Unit) {
+    fun signUp(email: String, password: String, onVerified: () -> Unit, onNeedsVerification: () -> Unit) {
         viewModelScope.launch {
-            _uiState.update { it.copy(authLoading = true, authError = null) }
+            _uiState.update { it.copy(authLoading = true, authError = null, authNotice = null) }
             val result = container.authProfileRepository.signUpWithEmail(email, password)
             result.fold(
-                onSuccess = {
-                    _uiState.update { it.copy(authLoading = false, authError = null, isSignedIn = true) }
-                    onSuccess()
+                onSuccess = { hasSession ->
+                    if (hasSession) {
+                        _uiState.update {
+                            it.copy(
+                                authLoading = false,
+                                authError = null,
+                                authNotice = null,
+                                pendingVerificationEmail = null,
+                                isSignedIn = true
+                            )
+                        }
+                        onVerified()
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                authLoading = false,
+                                authError = null,
+                                pendingVerificationEmail = email.trim(),
+                                authNotice = "Akun dibuat! Cek email ${email.trim()} untuk klik link verifikasi, lalu tekan Masuk."
+                            )
+                        }
+                        onNeedsVerification()
+                    }
                 },
                 onFailure = { err ->
                     _uiState.update {
@@ -148,8 +176,26 @@ class MainViewModel(
         }
     }
 
+    fun signOut() {
+        viewModelScope.launch {
+            container.authProfileRepository.signOut()
+            _uiState.update {
+                it.copy(
+                    isSignedIn = false,
+                    authError = null,
+                    authNotice = null,
+                    pendingVerificationEmail = null
+                )
+            }
+        }
+    }
+
+    fun openAuthFlow() {
+        container.authProfileRepository.openAuthFlow()
+    }
+
     fun clearAuthError() {
-        _uiState.update { it.copy(authError = null) }
+        _uiState.update { it.copy(authError = null, authNotice = null) }
     }
 
     fun completeOnboarding(paydayDay: Int, monthlyIncome: Long, estimatedDailySpend: Long) {

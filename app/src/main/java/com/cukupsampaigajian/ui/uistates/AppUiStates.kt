@@ -15,6 +15,8 @@ data class MainUiState(
     val isSignedIn: Boolean = false,
     val authLoading: Boolean = false,
     val authError: String? = null,
+    val authNotice: String? = null,
+    val pendingVerificationEmail: String? = null,
     val profile: UserProfile? = null,
     val categories: List<Category> = emptyList(),
     val transactions: List<Transaction> = emptyList(),

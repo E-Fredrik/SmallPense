@@ -45,7 +45,7 @@ import com.cukupsampaigajian.ui.uistates.MainUiState
 fun OnboardingPage(
     state: MainUiState,
     onSignIn: (email: String, password: String, onSuccess: () -> Unit) -> Unit,
-    onSignUp: (email: String, password: String, onSuccess: () -> Unit) -> Unit,
+    onSignUp: (email: String, password: String, onVerified: () -> Unit, onNeedsVerification: () -> Unit) -> Unit,
     onClearAuthError: () -> Unit,
     onComplete: (paydayDay: Int, monthlyIncome: Long, estimatedDailySpend: Long) -> Unit
 ) {
@@ -157,6 +157,21 @@ fun OnboardingPage(
                             modifier = Modifier.fillMaxWidth()
                         )
 
+                        if (!state.authNotice.isNullOrBlank()) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = state.authNotice,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
+                        }
+
                         if (!state.authError.isNullOrBlank()) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
@@ -175,7 +190,12 @@ fun OnboardingPage(
                         Button(
                             onClick = {
                                 if (isRegister) {
-                                    onSignUp(email, password) { step = 1 }
+                                    onSignUp(
+                                        email,
+                                        password,
+                                        { step = 1 },
+                                        { isRegister = false }
+                                    )
                                 } else {
                                     onSignIn(email, password) { step = 1 }
                                 }

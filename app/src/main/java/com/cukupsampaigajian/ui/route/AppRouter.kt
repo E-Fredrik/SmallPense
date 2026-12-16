@@ -60,6 +60,8 @@ fun AppRouter(container: AppContainer) {
             state = state,
             onToggleCapture = vm::toggleNotificationCapture,
             onGenerateWhatsappCode = vm::generateWhatsappCode,
+            onOpenAuth = vm::openAuthFlow,
+            onSignOut = vm::signOut,
             onBack = { showSettings = false }
         )
         return

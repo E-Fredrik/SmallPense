@@ -50,6 +50,8 @@ fun SettingsPage(
     state: MainUiState,
     onToggleCapture: (Boolean) -> Unit,
     onGenerateWhatsappCode: () -> Unit,
+    onOpenAuth: () -> Unit,
+    onSignOut: () -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -275,22 +277,83 @@ fun SettingsPage(
             ) {
                 Column(
                     modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Status Akun",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        val badgeBg = when {
+                            state.isSignedIn -> MaterialTheme.colorScheme.primaryContainer
+                            state.pendingVerificationEmail != null -> MaterialTheme.colorScheme.secondaryContainer
+                            else -> MaterialTheme.colorScheme.surfaceVariant
+                        }
+                        val badgeFg = when {
+                            state.isSignedIn -> MaterialTheme.colorScheme.onPrimaryContainer
+                            state.pendingVerificationEmail != null -> MaterialTheme.colorScheme.onSecondaryContainer
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                        val badgeText = when {
+                            state.isSignedIn -> "Terverifikasi"
+                            state.pendingVerificationEmail != null -> "Perlu Verifikasi"
+                            else -> "Mode Lokal"
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = badgeBg
+                        ) {
+                            Text(
+                                text = badgeText,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = badgeFg,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
                     Text(
-                        text = "Status Akun",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = if (state.isSignedIn) {
-                            "Terhubung ke Supabase (${state.profile?.userId?.take(8) ?: ""}...)"
-                        } else {
-                            "Mode Lokal (belum masuk akun Supabase)"
+                        text = when {
+                            state.isSignedIn -> "Terhubung ke Supabase (${state.profile?.userId?.take(8) ?: ""}...)."
+                            state.pendingVerificationEmail != null -> "Cek email ${state.pendingVerificationEmail} untuk verifikasi, lalu tekan Masuk."
+                            else -> "Belum masuk akun Supabase. Masuk untuk sinkronisasi cloud dan WhatsApp Bot."
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+
+                    if (state.isSignedIn) {
+                        OutlinedButton(
+                            onClick = {
+                                onSignOut()
+                                onBack()
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                        ) {
+                            Text(text = "Keluar (Logout)")
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                onOpenAuth()
+                                onBack()
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                        ) {
+                            Text(text = "Masuk / Daftar Akun Supabase")
+                        }
+                    }
                 }
             }
 

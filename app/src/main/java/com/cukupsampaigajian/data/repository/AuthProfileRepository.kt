@@ -17,7 +17,9 @@ interface AuthProfileRepository {
     val profile: StateFlow<UserProfile>
     val isOnboardingComplete: StateFlow<Boolean>
     suspend fun signInWithEmail(email: String, password: String): Result<Unit>
-    suspend fun signUpWithEmail(email: String, password: String): Result<Unit>
+    suspend fun signUpWithEmail(email: String, password: String): Result<Boolean>
+    suspend fun signOut()
+    fun openAuthFlow()
     suspend fun saveProfile(paydayDay: Int, monthlyIncome: Long, estimatedDailySpend: Long)
     fun currentPayCycle(): PayCycle
 }
@@ -52,16 +54,32 @@ class DefaultAuthProfileRepository(
         }
     }
 
-    override suspend fun signUpWithEmail(email: String, password: String): Result<Unit> {
-        val client = supabase ?: return Result.success(Unit)
+    override suspend fun signUpWithEmail(email: String, password: String): Result<Boolean> {
+        val client = supabase ?: return Result.success(true)
         return runCatching {
             client.auth.signUpWith(Email) {
                 this.email = email.trim()
                 this.password = password
             }
-            val userId = client.auth.currentUserOrNull()?.id ?: "local-user"
-            _profile.value = _profile.value.copy(userId = userId)
+            val currentUser = client.auth.currentUserOrNull()
+            if (currentUser != null) {
+                _profile.value = _profile.value.copy(userId = currentUser.id)
+                true
+            } else {
+                false
+            }
         }
+    }
+
+    override suspend fun signOut() {
+        runCatching { supabase?.auth?.signOut() }
+        prefs.onboardingComplete = false
+        _profile.value = _profile.value.copy(userId = "local-user")
+        _isOnboardingComplete.value = false
+    }
+
+    override fun openAuthFlow() {
+        _isOnboardingComplete.value = false
     }
 
     override suspend fun saveProfile(paydayDay: Int, monthlyIncome: Long, estimatedDailySpend: Long) {
