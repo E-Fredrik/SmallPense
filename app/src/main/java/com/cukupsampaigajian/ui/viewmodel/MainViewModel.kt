@@ -69,7 +69,9 @@ class MainViewModel(
                 rejectedCategories,
                 container.localPreferences.captureEnabled,
                 container.telegramLinkRepository.status,
-                manualLimits
+                manualLimits,
+                container.localPreferences.confirmedZeroDates,
+                container.localPreferences.reminderIntervalHours
             ) { values ->
                 @Suppress("UNCHECKED_CAST")
                 val profile = values[0] as com.cukupsampaigajian.ui.model.UserProfile
@@ -86,7 +88,13 @@ class MainViewModel(
                 val telegramStatus = values[7] as com.cukupsampaigajian.ui.model.TelegramLinkStatus
                 @Suppress("UNCHECKED_CAST")
                 val manual = values[8] as Map<String, Long>
+                @Suppress("UNCHECKED_CAST")
+                val confirmedZeroRaw = values[9] as Set<String>
+                val reminderIntervalHours = values[10] as Int
 
+                val confirmedZeroDates = confirmedZeroRaw.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
+                val today = DateUtils.todayJakarta()
+                val yesterday = today.minusDays(1)
                 val cycle = container.authProfileRepository.currentPayCycle()
                 val plannedSavings = (goals
                     .firstOrNull { it.kind == SavingsKind.TARGET }
@@ -98,7 +106,8 @@ class MainViewModel(
                     transactions = transactions,
                     categories = categories,
                     plannedSavings = plannedSavings,
-                    today = DateUtils.todayJakarta()
+                    today = today,
+                    confirmedZeroDates = confirmedZeroDates
                 )
                 val cutPlan = container.cutPlanner.plan(
                     forecast = forecast,
@@ -106,9 +115,21 @@ class MainViewModel(
                     transactions = transactions,
                     cycleStart = cycle.startDate,
                     rejectedCategoryIds = rejected,
-                    today = DateUtils.todayJakarta(),
+                    today = today,
                     manualDailyLimits = manual
                 )
+                val hasYesterdayTx = transactions.any { !it.deleted && it.occurredOn == yesterday }
+                val pendingEmptyDay = if (
+                    onboardingDone &&
+                    !yesterday.isBefore(cycle.startDate) &&
+                    !hasYesterdayTx &&
+                    yesterday !in confirmedZeroDates &&
+                    container.localPreferences.dismissedEmptyDayPromptDate != today.toString()
+                ) {
+                    yesterday
+                } else {
+                    null
+                }
 
                 _uiState.value.copy(
                     isLoading = false,
@@ -123,6 +144,8 @@ class MainViewModel(
                     savingsGoals = goals,
                     telegramStatus = telegramStatus,
                     captureEnabled = captureEnabled,
+                    reminderIntervalHours = reminderIntervalHours,
+                    pendingEmptyDayDate = pendingEmptyDay,
                     errorMessage = null
                 )
             }.collect { newState ->
@@ -304,6 +327,21 @@ class MainViewModel(
     fun resetRejectedCuts() {
         rejectedCategories.value = emptySet()
         manualLimits.value = emptyMap()
+    }
+
+    fun confirmZeroSpendDay(date: LocalDate) {
+        container.localPreferences.addConfirmedZeroDate(date.toString())
+        container.localPreferences.dismissedEmptyDayPromptDate = DateUtils.todayJakarta().toString()
+        _uiState.update { it.copy(pendingEmptyDayDate = null) }
+    }
+
+    fun dismissEmptyDayPrompt() {
+        container.localPreferences.dismissedEmptyDayPromptDate = DateUtils.todayJakarta().toString()
+        _uiState.update { it.copy(pendingEmptyDayDate = null) }
+    }
+
+    fun setReminderIntervalHours(hours: Int) {
+        container.localPreferences.setReminderIntervalHours(hours)
     }
 
     fun loadSuggestions() {

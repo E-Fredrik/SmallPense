@@ -53,6 +53,7 @@ fun SettingsPage(
     onConnectTelegram: () -> Unit,
     onRefreshTelegram: () -> Unit,
     onSelectReminderChannel: (ReminderChannel) -> Unit,
+    onSelectReminderInterval: (Int) -> Unit = {},
     onOpenAuth: () -> Unit,
     onSignOut: () -> Unit,
     onBack: () -> Unit
@@ -228,6 +229,42 @@ fun SettingsPage(
                 onRefresh = onRefreshTelegram,
                 onSelectChannel = onSelectReminderChannel
             )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Interval Pengingat Harian",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Pengingat jika kemarin belum ada transaksi tercatat (otomatis diisi rata-rata 3 hari terakhir setelah 24 jam).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(2, 4, 6, 8, 12).forEach { hours ->
+                            val selected = state.reminderIntervalHours == hours
+                            FilterChip(
+                                selected = selected,
+                                onClick = { onSelectReminderInterval(hours) },
+                                label = { Text("${hours}j") }
+                            )
+                        }
+                    }
+                }
+            }
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),

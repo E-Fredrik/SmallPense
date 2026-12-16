@@ -17,7 +17,8 @@ class SpendingForecasterService {
         transactions: List<Transaction>,
         categories: List<Category>,
         plannedSavings: Long = 0L,
-        today: LocalDate = LocalDate.now()
+        today: LocalDate = LocalDate.now(),
+        confirmedZeroDates: Set<LocalDate> = emptySet()
     ): ForecastResult {
         val fixedIds = categories.filter { it.isFixed }.map { it.id }.toSet()
         val cycleTx = transactions.filter { !it.deleted && !it.occurredOn.isBefore(cycle.startDate) && !it.occurredOn.isAfter(today) }
@@ -39,7 +40,11 @@ class SpendingForecasterService {
         val observedDays = variableTx.map { it.occurredOn }.distinct().size
         val lowConfidence = elapsedDays < 7 || observedDays < 3
 
-        val smoothedDailyTotals = capOutlierDays(dailyTotals)
+        val smoothedDailyTotals = imputeMissingDays(
+            dailyTotals = capOutlierDays(dailyTotals),
+            today = today,
+            confirmedZeroDates = confirmedZeroDates
+        )
         val regressionSlope = computeLinearRegressionDailyRate(smoothedDailyTotals)
         val weight = min(1.0, elapsedDays.toDouble() / 7.0)
         val userEstimate = cycle.estimatedDailySpend.coerceAtLeast(1L).toDouble()
@@ -87,6 +92,24 @@ class SpendingForecasterService {
             lowConfidence = lowConfidence,
             observedDays = observedDays
         )
+    }
+
+    private fun imputeMissingDays(
+        dailyTotals: List<Pair<LocalDate, Long>>,
+        today: LocalDate,
+        confirmedZeroDates: Set<LocalDate>
+    ): List<Pair<LocalDate, Long>> {
+        val result = mutableListOf<Pair<LocalDate, Long>>()
+        for ((day, spend) in dailyTotals) {
+            if (spend > 0L || day in confirmedZeroDates || !day.isBefore(today)) {
+                result.add(day to spend)
+            } else {
+                val window = result.takeLast(3).map { it.second }.filter { it > 0L }
+                val imputed = if (window.isNotEmpty()) window.average().roundToLong() else 0L
+                result.add(day to imputed)
+            }
+        }
+        return result
     }
 
     private fun capOutlierDays(dailyTotals: List<Pair<LocalDate, Long>>): List<Pair<LocalDate, Long>> {

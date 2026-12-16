@@ -8,15 +8,22 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoGraph
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.cukupsampaigajian.data.service.EmptyDayReminderScheduler
+import com.cukupsampaigajian.utils.DateUtils
+import java.time.LocalDate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -55,10 +62,12 @@ fun AppRouter(container: AppContainer) {
         return
     }
 
+    val context = LocalContext.current
     var currentTab by remember { mutableStateOf(AppTab.HOME) }
     var showSettings by remember { mutableStateOf(false) }
     var showAiSuggestions by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var addDialogDate by remember { mutableStateOf<LocalDate?>(null) }
 
     if (showSettings) {
         SettingsPage(
@@ -67,6 +76,10 @@ fun AppRouter(container: AppContainer) {
             onConnectTelegram = vm::generateTelegramCode,
             onRefreshTelegram = vm::refreshTelegramStatus,
             onSelectReminderChannel = vm::setReminderChannel,
+            onSelectReminderInterval = { hours ->
+                vm.setReminderIntervalHours(hours)
+                EmptyDayReminderScheduler.schedule(context, hours)
+            },
             onOpenAuth = vm::openAuthFlow,
             onSignOut = vm::signOut,
             onBack = { showSettings = false }
@@ -163,9 +176,49 @@ fun AppRouter(container: AppContainer) {
     if (showAddDialog) {
         AddTransactionDialog(
             categories = state.categories,
-            onDismiss = { showAddDialog = false },
+            onDismiss = {
+                showAddDialog = false
+                addDialogDate = null
+            },
             onSave = { amount, categoryId, merchant ->
-                vm.addTransaction(amount, categoryId, merchant)
+                vm.addTransaction(
+                    amount = amount,
+                    categoryId = categoryId,
+                    merchant = merchant,
+                    occurredOn = addDialogDate ?: DateUtils.todayJakarta()
+                )
+                addDialogDate = null
+            }
+        )
+    }
+
+    state.pendingEmptyDayDate?.let { emptyDate ->
+        AlertDialog(
+            onDismissRequest = vm::dismissEmptyDayPrompt,
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text(text = "Apakah kemarin kamu tidak membeli apa-apa?")
+            },
+            text = {
+                Text(
+                    text = "Belum ada transaksi tercatat pada ${DateUtils.formatShortDate(emptyDate)}. Jika belum dikonfirmasi dalam 24 jam, sistem akan mengisi sementara dengan rata-rata 3 hari terakhir."
+                )
+            },
+            confirmButton = {
+                Button(onClick = { vm.confirmZeroSpendDay(emptyDate) }) {
+                    Text(text = "Ya (Rp 0)")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = {
+                        vm.dismissEmptyDayPrompt()
+                        addDialogDate = emptyDate
+                        showAddDialog = true
+                    }
+                ) {
+                    Text(text = "Tidak, Catat")
+                }
             }
         )
     }

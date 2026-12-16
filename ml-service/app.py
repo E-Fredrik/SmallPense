@@ -23,6 +23,7 @@ class ForecastRequest(BaseModel):
     planned_savings: int = Field(ge=0, default=0)
     estimated_daily_spend: int = Field(ge=1)
     daily_totals: List[DailySpend] = Field(default_factory=list)
+    confirmed_zero_dates: List[date] = Field(default_factory=list)
 
 
 class ForecastResponse(BaseModel):
@@ -70,8 +71,12 @@ def forecast(req: ForecastRequest) -> ForecastResponse:
     remaining_days = max(0, (req.payday_date - req.today).days)
 
     spend_by_day = {item.date: item.amount for item in req.daily_totals}
+    confirmed_zeros = set(req.confirmed_zero_dates)
     days: List[date] = [req.cycle_start + timedelta(days=i) for i in range(elapsed_days)]
-    observed_amounts: List[Optional[int]] = [spend_by_day.get(d) for d in days]
+    observed_amounts: List[Optional[int]] = [
+        0 if (d in confirmed_zeros and d not in spend_by_day) else spend_by_day.get(d)
+        for d in days
+    ]
     variable_spend_so_far = sum(a for a in observed_amounts if a is not None)
     observed_days = sum(1 for a in observed_amounts if a is not None and a > 0)
     low_confidence = elapsed_days < 7 or observed_days < 3

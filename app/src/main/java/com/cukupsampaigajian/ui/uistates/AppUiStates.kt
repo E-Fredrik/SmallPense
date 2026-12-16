@@ -9,6 +9,7 @@ import com.cukupsampaigajian.ui.model.Suggestion
 import com.cukupsampaigajian.ui.model.TelegramLinkStatus
 import com.cukupsampaigajian.ui.model.Transaction
 import com.cukupsampaigajian.ui.model.UserProfile
+import java.time.LocalDate
 
 data class MainUiState(
     val isLoading: Boolean = true,
@@ -29,6 +30,8 @@ data class MainUiState(
     val savingsGoals: List<SavingsGoal> = emptyList(),
     val telegramStatus: TelegramLinkStatus = TelegramLinkStatus(false, null, null, null, null, ReminderChannel.APP),
     val captureEnabled: Boolean = true,
+    val reminderIntervalHours: Int = 4,
+    val pendingEmptyDayDate: LocalDate? = null,
     val lastDeletedTransactionId: String? = null,
     val errorMessage: String? = null
 )
