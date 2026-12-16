@@ -114,7 +114,8 @@ class NotificationParserService {
             "com.gojek.app" to "GoPay",
             "ovo.id" to "OVO",
             "id.dana" to "DANA",
-            "com.shopee.id" to "ShopeePay"
+            "com.shopee.id" to "ShopeePay",
+            "com.android.chrome" to "Chrome"
         )
 
         private val RP_REGEX = Regex("""(?i)(?:rp\.?\s*|idr\s*)(\d{1,3}(?:[.,]\d{3})+|\d{3,})""")

@@ -81,6 +81,9 @@ private fun AddDepositDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         title = { Text("Tambah Setoran · $goalTitle") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

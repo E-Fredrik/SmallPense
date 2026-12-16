@@ -10,10 +10,13 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,7 +62,6 @@ fun AppRouter(container: AppContainer) {
         SettingsPage(
             state = state,
             onToggleCapture = vm::toggleNotificationCapture,
-            onSimulateNotification = vm::simulateBankNotification,
             onConnectTelegram = vm::generateTelegramCode,
             onRefreshTelegram = vm::refreshTelegramStatus,
             onSelectReminderChannel = vm::setReminderChannel,
@@ -72,7 +74,10 @@ fun AppRouter(container: AppContainer) {
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+                tonalElevation = 0.dp
+            ) {
                 AppTab.entries.forEach { tab ->
                     val icon = when (tab) {
                         AppTab.HOME -> Icons.Rounded.Home
@@ -84,14 +89,25 @@ fun AppRouter(container: AppContainer) {
                         selected = currentTab == tab,
                         onClick = { currentTab = tab },
                         icon = { Icon(icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) }
+                        label = { Text(tab.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     )
                 }
             }
         },
         floatingActionButton = {
             if (currentTab == AppTab.HOME || currentTab == AppTab.TRANSACTIONS) {
-                FloatingActionButton(onClick = { showAddDialog = true }) {
+                FloatingActionButton(
+                    onClick = { showAddDialog = true },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
                     Icon(Icons.Rounded.Add, contentDescription = "Tambah transaksi")
                 }
             }

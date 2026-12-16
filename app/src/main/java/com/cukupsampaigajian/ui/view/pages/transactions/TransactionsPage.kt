@@ -179,6 +179,9 @@ fun AddTransactionDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         title = { Text("Tambah Pengeluaran") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
