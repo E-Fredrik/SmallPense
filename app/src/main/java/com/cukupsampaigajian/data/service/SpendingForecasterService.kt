@@ -39,14 +39,15 @@ class SpendingForecasterService {
         val observedDays = variableTx.map { it.occurredOn }.distinct().size
         val lowConfidence = elapsedDays < 7 || observedDays < 3
 
-        val regressionSlope = computeLinearRegressionDailyRate(dailyTotals)
+        val smoothedDailyTotals = capOutlierDays(dailyTotals)
+        val regressionSlope = computeLinearRegressionDailyRate(smoothedDailyTotals)
         val weight = min(1.0, elapsedDays.toDouble() / 7.0)
         val userEstimate = cycle.estimatedDailySpend.coerceAtLeast(1L).toDouble()
         val blendedDailyRate = (weight * regressionSlope + (1.0 - weight) * userEstimate)
             .roundToLong()
             .coerceAtLeast(1L)
 
-        val weekendMultiplier = computeWeekendRatio(dailyTotals)
+        val weekendMultiplier = computeWeekendRatio(smoothedDailyTotals)
         var projectedAdditionalVariable = 0L
         for (i in 1..remainingDays) {
             val futureDay = today.plusDays(i.toLong())
@@ -86,6 +87,19 @@ class SpendingForecasterService {
             lowConfidence = lowConfidence,
             observedDays = observedDays
         )
+    }
+
+    private fun capOutlierDays(dailyTotals: List<Pair<LocalDate, Long>>): List<Pair<LocalDate, Long>> {
+        val nonZero = dailyTotals.map { it.second }.filter { it > 0L }.sorted()
+        if (nonZero.size < 3) return dailyTotals
+        val mid = nonZero.size / 2
+        val median = if (nonZero.size % 2 == 1) {
+            nonZero[mid].toDouble()
+        } else {
+            (nonZero[mid - 1] + nonZero[mid]) / 2.0
+        }
+        val cap = (median * 3.0).roundToLong().coerceAtLeast(1L)
+        return dailyTotals.map { (day, spend) -> day to min(spend, cap) }
     }
 
     private fun computeLinearRegressionDailyRate(dailyTotals: List<Pair<LocalDate, Long>>): Double {
