@@ -85,6 +85,7 @@ class MainViewModel(
                     isLoading = false,
                     isOnboardingComplete = onboardingDone,
                     isSignedIn = profile.userId != "local-user",
+                    userEmail = container.authProfileRepository.userEmail.value,
                     profile = profile,
                     categories = categories,
                     transactions = transactions,

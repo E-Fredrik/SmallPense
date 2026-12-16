@@ -13,6 +13,7 @@ data class MainUiState(
     val isLoading: Boolean = true,
     val isOnboardingComplete: Boolean = false,
     val isSignedIn: Boolean = false,
+    val userEmail: String? = null,
     val authLoading: Boolean = false,
     val authError: String? = null,
     val authNotice: String? = null,

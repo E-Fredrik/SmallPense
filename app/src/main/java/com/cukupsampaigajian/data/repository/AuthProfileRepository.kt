@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 interface AuthProfileRepository {
     val profile: StateFlow<UserProfile>
+    val userEmail: StateFlow<String?>
     val isOnboardingComplete: StateFlow<Boolean>
     suspend fun signInWithEmail(email: String, password: String): Result<Unit>
     suspend fun signUpWithEmail(email: String, password: String): Result<Boolean>
@@ -39,6 +40,9 @@ class DefaultAuthProfileRepository(
     )
     override val profile: StateFlow<UserProfile> = _profile.asStateFlow()
 
+    private val _userEmail = MutableStateFlow(supabase?.auth?.currentUserOrNull()?.email)
+    override val userEmail: StateFlow<String?> = _userEmail.asStateFlow()
+
     private val _isOnboardingComplete = MutableStateFlow(prefs.onboardingComplete)
     override val isOnboardingComplete: StateFlow<Boolean> = _isOnboardingComplete.asStateFlow()
 
@@ -51,6 +55,7 @@ class DefaultAuthProfileRepository(
             }
             val userId = client.auth.currentUserOrNull()?.id ?: "local-user"
             _profile.value = _profile.value.copy(userId = userId)
+            _userEmail.value = client.auth.currentUserOrNull()?.email ?: email.trim()
         }
     }
 
@@ -64,6 +69,7 @@ class DefaultAuthProfileRepository(
             val currentUser = client.auth.currentUserOrNull()
             if (currentUser != null) {
                 _profile.value = _profile.value.copy(userId = currentUser.id)
+                _userEmail.value = currentUser.email ?: email.trim()
                 true
             } else {
                 false
@@ -75,6 +81,7 @@ class DefaultAuthProfileRepository(
         runCatching { supabase?.auth?.signOut() }
         prefs.onboardingComplete = false
         _profile.value = _profile.value.copy(userId = "local-user")
+        _userEmail.value = null
         _isOnboardingComplete.value = false
     }
 

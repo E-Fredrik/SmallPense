@@ -1,5 +1,6 @@
 package com.cukupsampaigajian.ui.view.pages.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,8 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,11 +30,14 @@ import com.cukupsampaigajian.ui.uistates.MainUiState
 import com.cukupsampaigajian.ui.view.components.elements.RunOutCard
 import com.cukupsampaigajian.ui.view.components.elements.TransactionRow
 import com.cukupsampaigajian.utils.CurrencyFormatter
+import com.cukupsampaigajian.utils.DateUtils
+import java.time.temporal.ChronoUnit
 
 @Composable
 fun HomePage(
     state: MainUiState,
     onOpenSettings: () -> Unit,
+    onSeeAllTransactions: () -> Unit,
     onDeleteTransaction: (String) -> Unit
 ) {
     val categoryMap = state.categories.associateBy { it.id }
@@ -37,8 +45,8 @@ fun HomePage(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             Row(
@@ -47,12 +55,16 @@ fun HomePage(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Beranda",
+                    text = "Cukup Sampai Gajian",
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
-                TextButton(onClick = onOpenSettings) {
-                    Text(text = "Pengaturan")
+                IconButton(onClick = onOpenSettings) {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = "Pengaturan",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -62,20 +74,28 @@ fun HomePage(
                 RunOutCard(forecast = forecast)
             }
             item {
-                Card(
+                val daysLeft = ChronoUnit.DAYS
+                    .between(DateUtils.todayJakarta(), forecast.paydayDate)
+                    .coerceAtLeast(1L)
+                val safeDaily = (forecast.remainingBudget.coerceAtLeast(0L) / daysLeft)
+                val monthlyIncome = state.profile?.monthlyIncome ?: 0L
+
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                    Card(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                     ) {
-                        Column {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             Text(
-                                text = "Sisa anggaran",
+                                text = "Sisa Anggaran",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -84,10 +104,28 @@ fun HomePage(
                                 style = AmountTextStyle,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
+                            if (monthlyIncome > 0L) {
+                                Text(
+                                    text = "Dari ${CurrencyFormatter.formatRupiah(monthlyIncome)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
-                        Column(horizontalAlignment = Alignment.End) {
+                    }
+
+                    Card(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             Text(
-                                text = "Rata-rata harian",
+                                text = "Rata-rata Harian",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -96,6 +134,11 @@ fun HomePage(
                                 style = AmountTextStyle,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
+                            Text(
+                                text = "Batas aman ${CurrencyFormatter.formatRupiah(safeDaily)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
                 }
@@ -103,21 +146,38 @@ fun HomePage(
         }
 
         item {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Transaksi terakhir",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Transaksi Terbaru",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                TextButton(onClick = onSeeAllTransactions) {
+                    Text(text = "Lihat Semua")
+                }
+            }
         }
 
         if (state.transactions.isEmpty()) {
             item {
-                Text(
-                    text = "Belum ada transaksi. Tekan tombol + untuk mencatat pengeluaran pertamamu.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                ) {
+                    Text(
+                        text = "Belum ada transaksi. Tekan tombol + untuk mencatat pengeluaran pertamamu.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
             }
         } else {
             items(state.transactions.take(5), key = { it.id }) { tx ->

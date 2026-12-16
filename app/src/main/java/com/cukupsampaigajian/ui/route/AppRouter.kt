@@ -99,6 +99,7 @@ fun AppRouter(container: AppContainer) {
                 AppTab.HOME -> HomePage(
                     state = state,
                     onOpenSettings = { showSettings = true },
+                    onSeeAllTransactions = { currentTab = AppTab.TRANSACTIONS },
                     onDeleteTransaction = vm::deleteTransaction
                 )
                 AppTab.TRANSACTIONS -> TransactionsPage(

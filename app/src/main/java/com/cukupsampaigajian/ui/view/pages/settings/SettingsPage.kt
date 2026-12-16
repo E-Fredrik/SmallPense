@@ -319,7 +319,7 @@ fun SettingsPage(
 
                     Text(
                         text = when {
-                            state.isSignedIn -> "Terhubung ke Supabase (${state.profile?.userId?.take(8) ?: ""}...)."
+                            state.isSignedIn -> state.userEmail ?: "Terhubung ke Supabase (${state.profile?.userId?.take(8) ?: ""}...)"
                             state.pendingVerificationEmail != null -> "Cek email ${state.pendingVerificationEmail} untuk verifikasi, lalu tekan Masuk."
                             else -> "Belum masuk akun Supabase. Masuk untuk sinkronisasi cloud dan WhatsApp Bot."
                         },
