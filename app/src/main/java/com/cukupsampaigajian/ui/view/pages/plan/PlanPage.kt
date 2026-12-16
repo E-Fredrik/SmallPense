@@ -14,10 +14,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
@@ -228,8 +232,8 @@ fun PlanPage(
             itemsIndexed(plan.cuts, key = { _, cut -> cut.categoryId }) { index, cut ->
                 val currentLimit = customTargets[cut.categoryId] ?: cut.suggestedDailyLimit
                 val dailySaving = (cut.currentDailySpend - currentLimit).coerceAtLeast(0L)
-                val minBound = cut.floorPerDay.coerceAtMost(cut.currentDailySpend).coerceAtLeast(0L)
-                val maxBound = cut.currentDailySpend.coerceAtLeast(minBound + 1000L)
+                val minBound = 0L
+                val maxBound = cut.currentDailySpend.coerceAtLeast(1000L)
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -321,15 +325,33 @@ fun PlanPage(
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        OutlinedButton(
-                            onClick = {
-                                customTargets.remove(cut.categoryId)
-                                onRejectCut(cut.categoryId)
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(text = "Biarkan (Jangan Potong)")
+                            OutlinedButton(
+                                onClick = {
+                                    customTargets.remove(cut.categoryId)
+                                    onRejectCut(cut.categoryId)
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(text = "Biarkan (Jangan Potong)")
+                            }
+                            IconButton(
+                                onClick = {
+                                    customTargets[cut.categoryId] = 0L
+                                    onSetManualLimit(cut.categoryId, 0L)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = "Hentikan pengeluaran ${cut.categoryName} (Rp 0)",
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
                         }
                     }
                 }
