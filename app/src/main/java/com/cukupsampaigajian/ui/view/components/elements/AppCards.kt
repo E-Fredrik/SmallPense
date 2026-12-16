@@ -1,5 +1,27 @@
 package com.cukupsampaigajian.ui.view.components.elements
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DirectionsBus
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LocalCafe
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Restaurant
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.ShoppingBag
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.cukupsampaigajian.enum.TransactionSource
+import java.time.temporal.ChronoUnit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,16 +57,14 @@ fun RunOutCard(
     forecast: ForecastResult,
     modifier: Modifier = Modifier
 ) {
-    val containerColor = if (forecast.isOnTrack) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.errorContainer
-    }
-    val contentColor = if (forecast.isOnTrack) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.error
-    }
+    val colors = MaterialTheme.colorScheme
+    val onTrack = forecast.isOnTrack
+    val containerColor = if (onTrack) colors.primaryContainer else colors.errorContainer
+    val contentColor = if (onTrack) colors.onPrimaryContainer else colors.onErrorContainer
+    val accentColor = if (onTrack) colors.primary else colors.error
+    val daysToPayday = ChronoUnit.DAYS.between(DateUtils.todayJakarta(), forecast.paydayDate).coerceAtLeast(1L)
+    val coveredDays = ChronoUnit.DAYS.between(DateUtils.todayJakarta(), forecast.runOutDate).coerceIn(0L, daysToPayday)
+    val coverage = coveredDays.toFloat() / daysToPayday.toFloat()
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -63,22 +83,43 @@ fun RunOutCard(
                 style = MaterialTheme.typography.displayLarge,
                 color = contentColor
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Gajian berikutnya: ${DateUtils.formatShortDate(forecast.paydayDate)}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
+            Spacer(modifier = Modifier.height(12.dp))
+            LinearProgressIndicator(
+                progress = { coverage },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .semantics { contentDescription = "Uang cukup $coveredDays dari $daysToPayday hari sampai gajian" },
+                color = accentColor,
+                trackColor = colors.surface
             )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Hari ini",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = contentColor
+                )
+                Text(
+                    text = "Gajian ${DateUtils.formatShortDate(forecast.paydayDate)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = contentColor
+                )
+            }
             if (forecast.lowConfidence) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "Perkiraan masih belajar",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = contentColor
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
-            val summary = if (forecast.isOnTrack) {
+            val summary = if (onTrack) {
                 "Pengeluaranmu masih aman sampai gajian."
             } else {
                 "Perlu hemat ${CurrencyFormatter.formatRupiah(forecast.gapToPayday)} agar cukup sampai gajian."
@@ -86,10 +127,27 @@ fun RunOutCard(
             Text(
                 text = summary,
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
+                color = contentColor
             )
         }
     }
+}
+
+private fun categoryIcon(categoryId: String): ImageVector = when (categoryId) {
+    "makan" -> Icons.Rounded.Restaurant
+    "jajan" -> Icons.Rounded.LocalCafe
+    "transport" -> Icons.Rounded.DirectionsBus
+    "hiburan" -> Icons.Rounded.SportsEsports
+    "belanja" -> Icons.Rounded.ShoppingBag
+    "kost" -> Icons.Rounded.Home
+    "kuliah" -> Icons.Rounded.School
+    else -> Icons.Rounded.MoreHoriz
+}
+
+private fun sourceBadge(source: TransactionSource): String = when (source) {
+    TransactionSource.MANUAL -> "Manual"
+    TransactionSource.NOTIFICATION -> "Notif"
+    TransactionSource.WHATSAPP -> "WA"
 }
 
 @Composable
@@ -102,15 +160,29 @@ fun TransactionRow(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = categoryIcon(transaction.categoryId),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = transaction.merchant,
@@ -118,10 +190,22 @@ fun TransactionRow(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "$categoryName · ${transaction.source.label} · ${DateUtils.formatDayDate(transaction.occurredOn)}",
+                    text = "$categoryName · ${DateUtils.formatDayDate(transaction.occurredOn)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(modifier = Modifier.height(4.dp))
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Text(
+                        text = sourceBadge(transaction.source),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
