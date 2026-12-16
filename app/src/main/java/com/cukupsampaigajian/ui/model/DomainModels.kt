@@ -89,13 +89,6 @@ data class SavingsGoal(
         get() = (targetAmount - savedAmount).coerceAtLeast(0L)
 }
 
-data class WhatsappLinkStatus(
-    val isLinked: Boolean,
-    val phoneNumber: String?,
-    val pendingCode: String?,
-    val codeExpiresAtIso: String?
-)
-
 data class TelegramLinkStatus(
     val isLinked: Boolean,
     val username: String?,

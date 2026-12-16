@@ -90,7 +90,7 @@ fun OnboardingPage(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = if (step == 0) {
-                    "Masuk atau daftar untuk sinkronisasi data pengeluaran dan WhatsApp bot."
+                    "Masuk atau daftar untuk sinkronisasi data pengeluaran dan Bot Telegram."
                 } else {
                     "Atur tanggal gajian dan pemasukan bulananmu supaya kami bisa memprediksi kapan uangmu habis."
                 },

@@ -50,7 +50,6 @@ import com.cukupsampaigajian.ui.uistates.MainUiState
 fun SettingsPage(
     state: MainUiState,
     onToggleCapture: (Boolean) -> Unit,
-    onGenerateWhatsappCode: () -> Unit,
     onConnectTelegram: () -> Unit,
     onRefreshTelegram: () -> Unit,
     onSelectReminderChannel: (ReminderChannel) -> Unit,
@@ -223,56 +222,6 @@ fun SettingsPage(
                 }
             }
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "Hubungkan WhatsApp Bot",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = if (state.whatsappStatus.isLinked) {
-                            "Terhubung dengan ${state.whatsappStatus.phoneNumber ?: "WhatsApp"}."
-                        } else {
-                            "Buat kode 6 digit lalu kirim LINK <kode> ke nomor bot WhatsApp."
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (!state.whatsappStatus.pendingCode.isNullOrBlank()) {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = "LINK ${state.whatsappStatus.pendingCode}",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(14.dp)
-                            )
-                        }
-                    }
-                    Button(
-                        onClick = onGenerateWhatsappCode,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                    ) {
-                        Text(text = "Buat Kode Hubungkan WhatsApp")
-                    }
-                }
-            }
-
             TelegramCard(
                 state = state,
                 onConnect = onConnectTelegram,
@@ -331,7 +280,7 @@ fun SettingsPage(
                         text = when {
                             state.isSignedIn -> state.userEmail ?: "Terhubung ke Supabase (${state.profile?.userId?.take(8) ?: ""}...)"
                             state.pendingVerificationEmail != null -> "Cek email ${state.pendingVerificationEmail} untuk verifikasi, lalu tekan Masuk."
-                            else -> "Belum masuk akun Supabase. Masuk untuk sinkronisasi cloud dan WhatsApp Bot."
+                            else -> "Belum masuk akun Supabase. Masuk untuk sinkronisasi cloud dan Bot Telegram."
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

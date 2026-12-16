@@ -18,8 +18,7 @@ Status is based on reading the code on `staging`. Nothing here has been verified
 | Greedy cut planner with floors, caps, fixed costs and reject | `data/service/GreedyCutPlannerService.kt` | Unit tests |
 | Gen AI suggestions | `supabase/functions/suggest/` | Deployed, output not reviewed |
 | Savings target and emergency fund | `data/repository/SavingsRepository.kt` | In code, not tested |
-| WhatsApp bot (`LINK`, log spending, `sisa`, `hari ini`) | `supabase/functions/whatsapp/` | Deployed, not tested with a real number |
-| Telegram bot with one-tap link from the app (replaces WhatsApp, lecturer approval per Bryan) | `supabase/functions/telegram/` | Not built yet |
+| Telegram bot: one-tap link from the app, log spending by chat, reminder channel (replaces WhatsApp) | `supabase/functions/telegram/`, `ui/view/pages/settings/TelegramCard.kt` | Deployed and builds, not tested end to end on a phone |
 
 ## Setup
 

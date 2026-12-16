@@ -44,14 +44,6 @@ data class SavingsGoalDto(
     @SerialName("due_on") val dueOn: String? = null
 )
 
-@Serializable
-data class WhatsappLinkDto(
-    @SerialName("user_id") val userId: String,
-    @SerialName("phone_number") val phoneNumber: String? = null,
-    @SerialName("link_code") val linkCode: String? = null,
-    @SerialName("code_expires_at") val codeExpiresAt: String? = null,
-    @SerialName("linked_at") val linkedAt: String? = null
-)
 
 @Serializable
 data class TelegramLinkDto(

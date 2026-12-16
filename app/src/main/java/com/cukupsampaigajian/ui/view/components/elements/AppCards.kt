@@ -147,7 +147,7 @@ private fun categoryIcon(categoryId: String): ImageVector = when (categoryId) {
 private fun sourceBadge(source: TransactionSource): String = when (source) {
     TransactionSource.MANUAL -> "Manual"
     TransactionSource.NOTIFICATION -> "Notif"
-    TransactionSource.WHATSAPP -> "WA"
+    TransactionSource.TELEGRAM -> "TG"
 }
 
 @Composable

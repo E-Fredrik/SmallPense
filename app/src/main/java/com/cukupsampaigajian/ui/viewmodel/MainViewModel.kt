@@ -33,7 +33,6 @@ class MainViewModel(
         viewModelScope.launch {
             container.categoryRepository.ensureDefaults()
             container.savingsRepository.ensureDefaults()
-            container.whatsappLinkRepository.refreshStatus()
             container.telegramLinkRepository.refreshStatus()
         }
 
@@ -45,7 +44,6 @@ class MainViewModel(
                 container.transactionRepository.observeAll(),
                 container.savingsRepository.observeGoals(),
                 rejectedCategories,
-                container.whatsappLinkRepository.status,
                 container.localPreferences.captureEnabled,
                 container.telegramLinkRepository.status
             ) { values ->
@@ -60,9 +58,8 @@ class MainViewModel(
                 val goals = values[4] as List<SavingsGoal>
                 @Suppress("UNCHECKED_CAST")
                 val rejected = values[5] as Set<String>
-                val waStatus = values[6] as com.cukupsampaigajian.ui.model.WhatsappLinkStatus
-                val captureEnabled = values[7] as Boolean
-                val telegramStatus = values[8] as com.cukupsampaigajian.ui.model.TelegramLinkStatus
+                val captureEnabled = values[6] as Boolean
+                val telegramStatus = values[7] as com.cukupsampaigajian.ui.model.TelegramLinkStatus
 
                 val cycle = container.authProfileRepository.currentPayCycle()
                 val plannedSavings = goals
@@ -97,7 +94,6 @@ class MainViewModel(
                     forecast = forecast,
                     cutPlan = cutPlan,
                     savingsGoals = goals,
-                    whatsappStatus = waStatus,
                     telegramStatus = telegramStatus,
                     captureEnabled = captureEnabled,
                     errorMessage = null
@@ -272,12 +268,6 @@ class MainViewModel(
     fun updateSavingsGoal(goal: SavingsGoal) {
         viewModelScope.launch {
             container.savingsRepository.saveGoal(goal)
-        }
-    }
-
-    fun generateWhatsappCode() {
-        viewModelScope.launch {
-            container.whatsappLinkRepository.generateLinkCode()
         }
     }
 

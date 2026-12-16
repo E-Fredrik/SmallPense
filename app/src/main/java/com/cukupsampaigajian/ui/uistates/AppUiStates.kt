@@ -9,7 +9,6 @@ import com.cukupsampaigajian.ui.model.Suggestion
 import com.cukupsampaigajian.ui.model.TelegramLinkStatus
 import com.cukupsampaigajian.ui.model.Transaction
 import com.cukupsampaigajian.ui.model.UserProfile
-import com.cukupsampaigajian.ui.model.WhatsappLinkStatus
 
 data class MainUiState(
     val isLoading: Boolean = true,
@@ -28,7 +27,6 @@ data class MainUiState(
     val suggestions: List<Suggestion> = emptyList(),
     val isLoadingSuggestions: Boolean = false,
     val savingsGoals: List<SavingsGoal> = emptyList(),
-    val whatsappStatus: WhatsappLinkStatus = WhatsappLinkStatus(false, null, null, null),
     val telegramStatus: TelegramLinkStatus = TelegramLinkStatus(false, null, null, null, null, ReminderChannel.APP),
     val captureEnabled: Boolean = true,
     val lastDeletedTransactionId: String? = null,

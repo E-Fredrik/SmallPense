@@ -59,7 +59,6 @@ fun AppRouter(container: AppContainer) {
         SettingsPage(
             state = state,
             onToggleCapture = vm::toggleNotificationCapture,
-            onGenerateWhatsappCode = vm::generateWhatsappCode,
             onConnectTelegram = vm::generateTelegramCode,
             onRefreshTelegram = vm::refreshTelegramStatus,
             onSelectReminderChannel = vm::setReminderChannel,
