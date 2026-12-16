@@ -15,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -42,11 +43,16 @@ class MainViewModel(
             container.authProfileRepository.profile
                 .map { it.userId }
                 .distinctUntilChanged()
-                .collect { userId ->
+                .collectLatest { userId ->
                     if (userId == "local-user") {
                         container.telegramLinkRepository.clear()
                     } else {
                         container.telegramLinkRepository.refreshStatus()
+                        while (true) {
+                            container.transactionRepository.syncPending()
+                            container.transactionRepository.pullRemote()
+                            delay(REMOTE_SYNC_INTERVAL_MS)
+                        }
                     }
                 }
         }
@@ -361,6 +367,7 @@ class MainViewModel(
     private companion object {
         const val TELEGRAM_POLL_ATTEMPTS = 40
         const val TELEGRAM_POLL_INTERVAL_MS = 3_000L
+        const val REMOTE_SYNC_INTERVAL_MS = 10_000L
     }
 
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {

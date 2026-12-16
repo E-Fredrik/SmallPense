@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.util.UUID
 
 interface TransactionRepository {
@@ -24,6 +25,7 @@ interface TransactionRepository {
     suspend fun softDelete(id: String)
     suspend fun restore(id: String)
     suspend fun syncPending()
+    suspend fun pullRemote()
     suspend fun uploadForecastSnapshot(result: ForecastResult)
 }
 
@@ -115,6 +117,39 @@ class DefaultTransactionRepository(
             }
             client.from("transactions").upsert(dtos)
             dao.markSynced(unsynced.map { it.id })
+        }
+    }
+
+    override suspend fun pullRemote() {
+        val client = supabase ?: return
+        val userId = client.auth.currentUserOrNull()?.id ?: return
+        runCatching {
+            val remote = client.from("transactions")
+                .select {
+                    filter {
+                        eq("user_id", userId)
+                    }
+                }
+                .decodeList<TransactionDto>()
+            val pendingIds = dao.getUnsynced().map { it.id }.toSet()
+            val entities = remote
+                .filter { it.id !in pendingIds }
+                .mapNotNull { dto ->
+                    runCatching {
+                        TransactionEntity(
+                            id = dto.id,
+                            amount = dto.amount,
+                            categoryId = dto.categoryId,
+                            merchant = dto.merchant,
+                            source = dto.source,
+                            occurredOn = dto.occurredOn,
+                            updatedAtEpochMs = OffsetDateTime.parse(dto.updatedAt).toInstant().toEpochMilli(),
+                            deleted = dto.deleted,
+                            synced = true
+                        )
+                    }.getOrNull()
+                }
+            if (entities.isNotEmpty()) dao.upsertAll(entities)
         }
     }
 
