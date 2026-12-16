@@ -71,12 +71,24 @@ def forecast(req: ForecastRequest) -> ForecastResponse:
 
     spend_by_day = {item.date: item.amount for item in req.daily_totals}
     days: List[date] = [req.cycle_start + timedelta(days=i) for i in range(elapsed_days)]
-    raw_amounts: List[int] = [spend_by_day.get(d, 0) for d in days]
-    variable_spend_so_far = sum(raw_amounts)
-    observed_days = sum(1 for a in raw_amounts if a > 0)
+    observed_amounts: List[Optional[int]] = [spend_by_day.get(d) for d in days]
+    variable_spend_so_far = sum(a for a in observed_amounts if a is not None)
+    observed_days = sum(1 for a in observed_amounts if a is not None and a > 0)
     low_confidence = elapsed_days < 7 or observed_days < 3
 
-    capped_amounts, outliers_capped = cap_outliers(raw_amounts)
+    non_null_amounts = [a for a in observed_amounts if a is not None]
+    capped_non_null, outliers_capped = cap_outliers(non_null_amounts)
+    capped_iter = iter(capped_non_null)
+    capped_amounts: List[float] = []
+    fallback_median = float(np.median([a for a in capped_non_null if a > 0])) if any(a > 0 for a in capped_non_null) else float(max(1, req.estimated_daily_spend))
+    for obs in observed_amounts:
+        if obs is not None:
+            capped_amounts.append(next(capped_iter))
+        elif capped_amounts:
+            window = capped_amounts[-3:]
+            capped_amounts.append(float(np.mean(window)))
+        else:
+            capped_amounts.append(fallback_median)
 
     weight = min(1.0, elapsed_days / 7.0)
     user_est = float(max(1, req.estimated_daily_spend))
