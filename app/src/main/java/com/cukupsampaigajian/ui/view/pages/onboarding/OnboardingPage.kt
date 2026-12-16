@@ -53,6 +53,7 @@ fun OnboardingPage(
     var isRegister by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
     var paydayText by remember { mutableStateOf("25") }
     var incomeText by remember { mutableStateOf("2500000") }
     var dailyText by remember { mutableStateOf("60000") }
@@ -157,6 +158,29 @@ fun OnboardingPage(
                             modifier = Modifier.fillMaxWidth()
                         )
 
+                        val passwordMismatch = isRegister && confirmPassword.isNotEmpty() && confirmPassword != password
+                        if (isRegister) {
+                            OutlinedTextField(
+                                value = confirmPassword,
+                                onValueChange = {
+                                    confirmPassword = it
+                                    onClearAuthError()
+                                },
+                                label = { Text("Konfirmasi kata sandi") },
+                                singleLine = true,
+                                isError = passwordMismatch,
+                                supportingText = if (passwordMismatch) {
+                                    { Text("Kata sandi tidak cocok") }
+                                } else {
+                                    null
+                                },
+                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+
                         if (!state.authNotice.isNullOrBlank()) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
@@ -200,7 +224,10 @@ fun OnboardingPage(
                                     onSignIn(email, password) { step = 1 }
                                 }
                             },
-                            enabled = !state.authLoading && email.isNotBlank() && password.length >= 6,
+                            enabled = !state.authLoading &&
+                                email.isNotBlank() &&
+                                password.length >= 6 &&
+                                (!isRegister || confirmPassword == password),
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
