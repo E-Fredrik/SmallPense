@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -19,10 +20,13 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -30,6 +34,9 @@ import com.cukupsampaigajian.ui.theme.AmountTextStyle
 import com.cukupsampaigajian.ui.uistates.MainUiState
 import com.cukupsampaigajian.ui.view.components.elements.SuggestionCard
 import com.cukupsampaigajian.utils.CurrencyFormatter
+import com.cukupsampaigajian.utils.DateUtils
+import java.time.temporal.ChronoUnit
+import kotlin.math.roundToLong
 
 @Composable
 fun PlanPage(
@@ -40,6 +47,14 @@ fun PlanPage(
     onSeeTransactions: () -> Unit
 ) {
     val plan = state.cutPlan
+    val forecast = state.forecast
+    val customTargets = remember(plan?.cuts) { mutableStateMapOf<String, Long>() }
+
+    val daysLeft = if (forecast != null) {
+        ChronoUnit.DAYS.between(DateUtils.todayJakarta(), forecast.paydayDate).coerceAtLeast(1L)
+    } else {
+        1L
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -58,8 +73,13 @@ fun PlanPage(
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
-                if (!plan?.rejectedCategoryIds.isNullOrEmpty()) {
-                    TextButton(onClick = onResetRejected) {
+                if (!plan?.rejectedCategoryIds.isNullOrEmpty() || customTargets.isNotEmpty()) {
+                    TextButton(
+                        onClick = {
+                            customTargets.clear()
+                            onResetRejected()
+                        }
+                    ) {
                         Text(text = "Reset")
                     }
                 }
@@ -77,12 +97,12 @@ fun PlanPage(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "Rencana Penyesuaian Harian",
+                        text = "Saran Penghematan Harian",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
-                        text = "Pangkas pos paling fleksibel agar sisa dana tetap aman sampai tanggal gajian.",
+                        text = "Atur batas belanja harian dengan slider di bawah, atau tekan Biarkan untuk tidak memotong kategori tertentu.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                     )
@@ -92,14 +112,6 @@ fun PlanPage(
 
         if (plan == null || plan.cuts.isEmpty()) {
             item {
-                val forecast = state.forecast
-                val daysLeft = if (forecast != null) {
-                    java.time.temporal.ChronoUnit.DAYS
-                        .between(com.cukupsampaigajian.utils.DateUtils.todayJakarta(), forecast.paydayDate)
-                        .coerceAtLeast(1L)
-                } else {
-                    1L
-                }
                 val safeDaily = ((forecast?.remainingBudget ?: 0L).coerceAtLeast(0L) / daysLeft)
                 val surplusDaily = (safeDaily - (forecast?.dailyBurnRate ?: 0L)).coerceAtLeast(0L)
 
@@ -135,9 +147,9 @@ fun PlanPage(
                         )
                         Text(
                             text = if (forecast != null && forecast.isOnTrack) {
-                                "Belanja harianmu masih di bawah batas aman ${CurrencyFormatter.formatRupiah(safeDaily)}/hari. Uangmu diprediksi cukup sampai gajian ${com.cukupsampaigajian.utils.DateUtils.formatShortDate(forecast.paydayDate)}."
+                                "Belanja harianmu masih di bawah batas aman ${CurrencyFormatter.formatRupiah(safeDaily)}/hari. Uangmu diprediksi cukup sampai gajian ${DateUtils.formatShortDate(forecast.paydayDate)}."
                             } else {
-                                "Belum ada kategori variabel yang bisa dipotong tanpa melewati batas minimum."
+                                "Semua kategori sudah dibiarkan atau berada di batas minimum. Tekan Reset untuk melihat saran lagi."
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -178,33 +190,55 @@ fun PlanPage(
                 }
             }
         } else {
-            if (plan.shortfall > 0L) {
-                item {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "Potongan maksimal masih menyisakan kekurangan ${CurrencyFormatter.formatRupiah(plan.shortfall)} sebelum gajian.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
+            val totalGap = (forecast?.gapToPayday ?: 0L).coerceAtLeast(0L)
+            val totalPlannedSaving = plan.cuts.sumOf { cut ->
+                val target = customTargets[cut.categoryId] ?: cut.suggestedDailyLimit
+                ((cut.currentDailySpend - target).coerceAtLeast(0L)) * daysLeft
+            }
+            val remainingGap = (totalGap - totalPlannedSaving).coerceAtLeast(0L)
+
+            item {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (remainingGap == 0L) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.errorContainer
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (remainingGap == 0L) {
+                            "Rencana ini menghemat ${CurrencyFormatter.formatRupiah(totalPlannedSaving)} — cukup untuk menutup defisit sampai gajian!"
+                        } else {
+                            "Rencana ini menghemat ${CurrencyFormatter.formatRupiah(totalPlannedSaving)}. Masih kurang ${CurrencyFormatter.formatRupiah(remainingGap)} lagi — geser slider ke kiri untuk hemat lebih banyak."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (remainingGap == 0L) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onErrorContainer
+                        },
+                        modifier = Modifier.padding(14.dp)
+                    )
                 }
             }
+
             itemsIndexed(plan.cuts, key = { _, cut -> cut.categoryId }) { index, cut ->
-                val dailySaving = (cut.currentDailySpend - cut.suggestedDailyLimit).coerceAtLeast(0L)
+                val currentLimit = customTargets[cut.categoryId] ?: cut.suggestedDailyLimit
+                val dailySaving = (cut.currentDailySpend - currentLimit).coerceAtLeast(0L)
+                val minBound = cut.floorPerDay.coerceAtMost(cut.currentDailySpend).coerceAtLeast(0L)
+                val maxBound = cut.currentDailySpend.coerceAtLeast(minBound + 1000L)
+
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -218,7 +252,7 @@ fun PlanPage(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Hemat ${CurrencyFormatter.formatRupiah(dailySaving)} / hari",
+                                    text = "Potensi hemat ${CurrencyFormatter.formatRupiah(dailySaving)} / hari",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -243,7 +277,7 @@ fun PlanPage(
                         ) {
                             Column {
                                 Text(
-                                    text = "Saat ini",
+                                    text = "Belanja saat ini",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -260,28 +294,42 @@ fun PlanPage(
                             )
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    text = "Target baru",
+                                    text = "Batas harian baru",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = "${CurrencyFormatter.formatRupiah(cut.suggestedDailyLimit)}/hr",
+                                    text = "${CurrencyFormatter.formatRupiah(currentLimit)}/hr",
                                     style = AmountTextStyle,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
 
+                        Slider(
+                            value = currentLimit.coerceIn(minBound, maxBound).toFloat(),
+                            onValueChange = { raw ->
+                                val rounded = ((raw / 1000f).roundToLong() * 1000L).coerceIn(minBound, maxBound)
+                                customTargets[cut.categoryId] = rounded
+                            },
+                            valueRange = minBound.toFloat()..maxBound.toFloat(),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
                         OutlinedButton(
-                            onClick = { onRejectCut(cut.categoryId) },
+                            onClick = {
+                                customTargets.remove(cut.categoryId)
+                                onRejectCut(cut.categoryId)
+                            },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(text = "Tolak Potongan")
+                            Text(text = "Biarkan (Jangan Potong)")
                         }
                     }
                 }
             }
+
             item {
                 Button(
                     onClick = onLoadSuggestions,
@@ -297,11 +345,36 @@ fun PlanPage(
 
         if (state.isLoadingSuggestions) {
             item {
-                Row(
+                Card(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
-                    CircularProgressIndicator()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            strokeWidth = 2.5.dp
+                        )
+                        Column {
+                            Text(
+                                text = "Menganalisis pengeluaranmu...",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Menyiapkan saran hemat dari Asisten AI",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -310,7 +383,7 @@ fun PlanPage(
             item {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Saran Praktis Minggu Ini",
+                    text = "Saran AI · Asisten Hemat",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
