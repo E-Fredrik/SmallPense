@@ -1,5 +1,7 @@
 package com.cukupsampaigajian.data.service
 
+import com.cukupsampaigajian.BuildConfig
+import java.util.concurrent.ConcurrentHashMap
 import java.time.LocalDate
 
 data class ParsedNotification(
@@ -15,6 +17,7 @@ class NotificationParserService {
     private val recentFingerprints = LinkedHashMap<String, Long>()
 
     fun isAllowedPackage(packageName: String): Boolean {
+        if (packageName == CHROME_PACKAGE) return BuildConfig.DEBUG
         return packageName in ALLOWED_PACKAGES
     }
 
@@ -30,8 +33,8 @@ class NotificationParserService {
         if (combined.isBlank()) return null
         val lower = combined.lowercase()
 
-        if (IGNORED_STATUS_KEYWORDS.any { lower.contains(it) }) return null
-        if (INCOMING_KEYWORDS.any { lower.contains(it) } && OUTGOING_KEYWORDS.none { lower.contains(it) }) {
+        if (IGNORED_STATUS_KEYWORDS.any { hasKeyword(lower, it) }) return null
+        if (INCOMING_KEYWORDS.any { hasKeyword(lower, it) } && OUTGOING_KEYWORDS.none { hasKeyword(lower, it) }) {
             return null
         }
 
@@ -76,14 +79,22 @@ class NotificationParserService {
     fun inferCategoryId(merchantOrNote: String): String {
         val lower = merchantOrNote.lowercase()
         return when {
-            FOOD_KEYWORDS.any { lower.contains(it) } -> "makan"
-            SNACK_KEYWORDS.any { lower.contains(it) } -> "jajan"
-            TRANSPORT_KEYWORDS.any { lower.contains(it) } -> "transport"
-            FIXED_KEYWORDS.any { lower.contains(it) } -> "kost"
-            ENTERTAINMENT_KEYWORDS.any { lower.contains(it) } -> "hiburan"
-            SHOPPING_KEYWORDS.any { lower.contains(it) } -> "belanja"
+            FOOD_KEYWORDS.any { hasKeyword(lower, it) } -> "makan"
+            SNACK_KEYWORDS.any { hasKeyword(lower, it) } -> "jajan"
+            TRANSPORT_KEYWORDS.any { hasKeyword(lower, it) } -> "transport"
+            FIXED_KEYWORDS.any { hasKeyword(lower, it) } -> "kost"
+            ENTERTAINMENT_KEYWORDS.any { hasKeyword(lower, it) } -> "hiburan"
+            SHOPPING_KEYWORDS.any { hasKeyword(lower, it) } -> "belanja"
             else -> "lainnya"
         }
+    }
+
+    private fun hasKeyword(text: String, keyword: String): Boolean {
+        val pattern = keywordPatterns.getOrPut(keyword) {
+            val end = if (keyword.length <= SHORT_KEYWORD_LENGTH) "(?![\\p{L}\\p{N}])" else ""
+            Regex("(?<![\\p{L}\\p{N}])" + Regex.escape(keyword) + end)
+        }
+        return pattern.containsMatchIn(text)
     }
 
     private fun extractMerchant(text: String, packageName: String): String {
@@ -107,6 +118,9 @@ class NotificationParserService {
 
     companion object {
         private const val DUPLICATE_WINDOW_MS = 120_000L
+        private const val SHORT_KEYWORD_LENGTH = 4
+        private const val CHROME_PACKAGE = "com.android.chrome"
+        private val keywordPatterns = ConcurrentHashMap<String, Regex>()
 
         val ALLOWED_PACKAGES = mapOf(
             "com.bca" to "BCA Mobile",
@@ -115,7 +129,7 @@ class NotificationParserService {
             "ovo.id" to "OVO",
             "id.dana" to "DANA",
             "com.shopee.id" to "ShopeePay",
-            "com.android.chrome" to "Chrome"
+            CHROME_PACKAGE to "Chrome"
         )
 
         private val RP_REGEX = Regex("""(?i)(?:rp\.?\s*|idr\s*)(\d{1,3}(?:[.,]\d{3})+|\d{3,})""")
@@ -124,11 +138,11 @@ class NotificationParserService {
 
         private val IGNORED_STATUS_KEYWORDS = listOf("gagal", "failed", "pending", "dibatalkan", "cancelled", "kadaluarsa", "expired", "otp")
         private val INCOMING_KEYWORDS = listOf("masuk", "diterima", "received", "top up berhasil", "cashback", "transfer masuk")
-        private val OUTGOING_KEYWORDS = listOf("keluar", "bayar", "pembayaran", "debit", "transaksi", "pembelian", "qris", "transfer ke")
+        private val OUTGOING_KEYWORDS = listOf("keluar", "bayar", "pembayaran", "debit", "pembelian", "qris", "transfer ke")
 
         private val FOOD_KEYWORDS = listOf("makan", "warteg", "nasi", "ayam", "bakso", "mie", "soto", "gofood", "grabfood", "resto", "warung", "kantin")
         private val SNACK_KEYWORDS = listOf("kopi", "coffee", "jajan", "boba", "mixue", "starbucks", "fore", "kenangan", "janji jiwa", "indomaret", "alfamart", "snack")
-        private val TRANSPORT_KEYWORDS = listOf("goride", "gocar", "grab", "bensin", "pertamina", "shell", "parkir", "tol", "kereta", "bus", "trans")
+        private val TRANSPORT_KEYWORDS = listOf("goride", "gocar", "grab", "bensin", "pertamina", "shell", "parkir", "tol", "kereta", "bus", "transjakarta")
         private val FIXED_KEYWORDS = listOf("kost", "kos", "listrik", "pln", "wifi", "internet", "pulsa", "kuota", "ukt", "kuliah")
         private val ENTERTAINMENT_KEYWORDS = listOf("bioskop", "xxi", "cgv", "netflix", "spotify", "steam", "game", "karaoke")
         private val SHOPPING_KEYWORDS = listOf("tokopedia", "shopee", "lazada", "uniqlo", "baju", "sepatu")
