@@ -45,20 +45,46 @@ class SpendingForecasterService {
             today = today,
             confirmedZeroDates = confirmedZeroDates
         )
-        val regressionSlope = computeLinearRegressionDailyRate(smoothedDailyTotals)
         val weight = min(1.0, elapsedDays.toDouble() / 7.0)
         val userEstimate = cycle.estimatedDailySpend.coerceAtLeast(1L).toDouble()
-        val blendedDailyRate = (weight * regressionSlope + (1.0 - weight) * userEstimate)
-            .roundToLong()
-            .coerceAtLeast(1L)
+        val ridgeWeights = if (observedDays >= 5 && smoothedDailyTotals.size >= 5) {
+            fitRidgeMultipleLinearRegression(smoothedDailyTotals, userEstimate)
+        } else {
+            null
+        }
+        val observedMean = if (smoothedDailyTotals.isNotEmpty()) {
+            smoothedDailyTotals.map { it.second.toDouble() }.average()
+        } else {
+            userEstimate
+        }
 
-        val weekendMultiplier = computeWeekendRatio(smoothedDailyTotals)
+        fun predictDay(dayIndex: Int, targetDate: LocalDate, prevSpend: Double): Double {
+            if (ridgeWeights == null) {
+                return (weight * observedMean + (1.0 - weight) * userEstimate).coerceAtLeast(1.0)
+            }
+            val isWeekend = if (targetDate.dayOfWeek == DayOfWeek.SATURDAY || targetDate.dayOfWeek == DayOfWeek.SUNDAY) 1.0 else 0.0
+            val rawPred = ridgeWeights[0] +
+                ridgeWeights[1] * dayIndex.toDouble() +
+                ridgeWeights[2] * isWeekend +
+                ridgeWeights[3] * prevSpend
+            return (weight * rawPred.coerceAtLeast(0.0) + (1.0 - weight) * userEstimate).coerceAtLeast(1.0)
+        }
+
         var projectedAdditionalVariable = 0L
+        var prevVal = smoothedDailyTotals.lastOrNull()?.second?.toDouble() ?: userEstimate
+        val futurePreds = mutableListOf<Double>()
         for (i in 1..remainingDays) {
             val futureDay = today.plusDays(i.toLong())
-            val isWeekend = futureDay.dayOfWeek == DayOfWeek.SATURDAY || futureDay.dayOfWeek == DayOfWeek.SUNDAY
-            val dayRate = if (isWeekend) (blendedDailyRate * weekendMultiplier).roundToLong() else blendedDailyRate
-            projectedAdditionalVariable += dayRate
+            val pred = predictDay(elapsedDays + i, futureDay, prevVal)
+            projectedAdditionalVariable += pred.roundToLong()
+            futurePreds.add(pred)
+            prevVal = pred
+        }
+
+        val blendedDailyRate = if (futurePreds.isNotEmpty()) {
+            futurePreds.average().roundToLong().coerceAtLeast(1L)
+        } else {
+            userEstimate.roundToLong().coerceAtLeast(1L)
         }
 
         val totalSpentSoFar = fixedSpend + variableSpendSoFar
@@ -69,15 +95,16 @@ class SpendingForecasterService {
         val runOutDate = if (remainingBudget <= 0L) {
             today
         } else {
-            var balance = remainingBudget
+            var balance = remainingBudget.toDouble()
             var cursor = today
             var steps = 0
-            while (balance > 0L && steps < totalCycleDays + 30) {
+            var simPrev = smoothedDailyTotals.lastOrNull()?.second?.toDouble() ?: userEstimate
+            while (balance > 0.0 && steps < totalCycleDays + 30) {
                 cursor = cursor.plusDays(1)
-                val isWeekend = cursor.dayOfWeek == DayOfWeek.SATURDAY || cursor.dayOfWeek == DayOfWeek.SUNDAY
-                val dayRate = if (isWeekend) (blendedDailyRate * weekendMultiplier).roundToLong().coerceAtLeast(1L) else blendedDailyRate
-                balance -= dayRate
                 steps++
+                val dayRate = predictDay(elapsedDays + steps, cursor, simPrev)
+                balance -= dayRate
+                simPrev = dayRate
             }
             if (cursor.isAfter(cycle.paydayDate)) cycle.paydayDate else cursor
         }
@@ -125,36 +152,55 @@ class SpendingForecasterService {
         return dailyTotals.map { (day, spend) -> day to min(spend, cap) }
     }
 
-    private fun computeLinearRegressionDailyRate(dailyTotals: List<Pair<LocalDate, Long>>): Double {
-        if (dailyTotals.isEmpty()) return 0.0
-        var cumulative = 0L
-        val points = dailyTotals.mapIndexed { index, (_, spend) ->
-            cumulative += spend
-            (index + 1).toDouble() to cumulative.toDouble()
+    private fun fitRidgeMultipleLinearRegression(
+        dailyTotals: List<Pair<LocalDate, Long>>,
+        userEstimate: Double,
+        alpha: Double = 1.0
+    ): DoubleArray? {
+        val xtx = Array(4) { DoubleArray(4) }
+        val xty = DoubleArray(4)
+        for (idx in dailyTotals.indices) {
+            val (day, amount) = dailyTotals[idx]
+            val prevSpend = if (idx > 0) dailyTotals[idx - 1].second.toDouble() else userEstimate
+            val isWeekend = if (day.dayOfWeek == DayOfWeek.SATURDAY || day.dayOfWeek == DayOfWeek.SUNDAY) 1.0 else 0.0
+            val x = doubleArrayOf(1.0, (idx + 1).toDouble(), isWeekend, prevSpend)
+            val y = amount.toDouble()
+            for (r in 0..3) {
+                xty[r] += x[r] * y
+                for (c in 0..3) {
+                    xtx[r][c] += x[r] * x[c]
+                }
+            }
         }
-        val n = points.size.toDouble()
-        if (points.size == 1) return points.first().second
-        val sumX = points.sumOf { it.first }
-        val sumY = points.sumOf { it.second }
-        val sumXY = points.sumOf { it.first * it.second }
-        val sumXX = points.sumOf { it.first * it.first }
-        val denominator = n * sumXX - sumX * sumX
-        if (denominator == 0.0) return sumY / n
-        val slope = (n * sumXY - sumX * sumY) / denominator
-        return slope.coerceAtLeast(0.0)
+        for (i in 1..3) {
+            xtx[i][i] += alpha
+        }
+        return solveLinearSystem(xtx, xty)
     }
 
-    private fun computeWeekendRatio(dailyTotals: List<Pair<LocalDate, Long>>): Double {
-        val weekend = dailyTotals.filter { (d, _) ->
-            d.dayOfWeek == DayOfWeek.SATURDAY || d.dayOfWeek == DayOfWeek.SUNDAY
-        }.map { it.second }
-        val weekday = dailyTotals.filter { (d, _) ->
-            d.dayOfWeek != DayOfWeek.SATURDAY && d.dayOfWeek != DayOfWeek.SUNDAY
-        }.map { it.second }
-        if (weekend.isEmpty() || weekday.isEmpty()) return 1.0
-        val avgWeekend = weekend.average()
-        val avgWeekday = weekday.average()
-        if (avgWeekday <= 0.0) return 1.0
-        return (avgWeekend / avgWeekday).coerceIn(0.8, 1.5)
+    private fun solveLinearSystem(a: Array<DoubleArray>, b: DoubleArray): DoubleArray? {
+        val n = b.size
+        val aug = Array(n) { r -> DoubleArray(n + 1) { c -> if (c < n) a[r][c] else b[r] } }
+        for (col in 0 until n) {
+            var pivot = col
+            for (row in col + 1 until n) {
+                if (kotlin.math.abs(aug[row][col]) > kotlin.math.abs(aug[pivot][col])) {
+                    pivot = row
+                }
+            }
+            if (kotlin.math.abs(aug[pivot][col]) < 1e-9) return null
+            val tmp = aug[col]
+            aug[col] = aug[pivot]
+            aug[pivot] = tmp
+            val div = aug[col][col]
+            for (c in col..n) aug[col][c] /= div
+            for (row in 0 until n) {
+                if (row != col) {
+                    val factor = aug[row][col]
+                    for (c in col..n) aug[row][c] -= factor * aug[col][c]
+                }
+            }
+        }
+        return DoubleArray(n) { r -> aug[r][n] }
     }
 }
