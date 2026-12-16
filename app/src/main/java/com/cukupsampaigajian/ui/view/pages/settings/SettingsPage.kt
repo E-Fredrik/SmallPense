@@ -42,6 +42,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.cukupsampaigajian.data.service.NotificationAccessHelper
+import com.cukupsampaigajian.enum.ReminderChannel
 import com.cukupsampaigajian.ui.uistates.MainUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,6 +51,9 @@ fun SettingsPage(
     state: MainUiState,
     onToggleCapture: (Boolean) -> Unit,
     onGenerateWhatsappCode: () -> Unit,
+    onConnectTelegram: () -> Unit,
+    onRefreshTelegram: () -> Unit,
+    onSelectReminderChannel: (ReminderChannel) -> Unit,
     onOpenAuth: () -> Unit,
     onSignOut: () -> Unit,
     onBack: () -> Unit
@@ -269,6 +273,12 @@ fun SettingsPage(
                 }
             }
 
+            TelegramCard(
+                state = state,
+                onConnect = onConnectTelegram,
+                onRefresh = onRefreshTelegram,
+                onSelectChannel = onSelectReminderChannel
+            )
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
