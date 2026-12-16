@@ -2,7 +2,7 @@
 
 Android app that tells students and young workers the day their money runs out before the next payday, and what to cut so it lasts. Built for the Artificial Intelligence course (IMT01307503), Class B Team 09, Universitas Ciputra Surabaya.
 
-Spending comes from bank and e-wallet notifications, manual entries, or a WhatsApp message such as `makan 25rb`. Linear regression predicts the run-out day, a greedy planner picks which variable spending to cut, and Gen AI words suggestions for the chosen cuts.
+Spending comes from bank and e-wallet notifications, manual entries, or a Telegram message such as `makan 25rb`. Linear regression predicts the run-out day, a greedy planner picks which variable spending to cut, and Gen AI words suggestions for the chosen cuts.
 
 ## Features
 
@@ -33,6 +33,6 @@ The forecast evaluation writes `app/build/evaluation/forecast_eval.csv` when the
 | Name | Area |
 | --- | --- |
 | Life | Data layer, Room cache and sync, design system, evaluation, merging |
-| Bryan | Supabase, notifications, WhatsApp bot, greedy planner |
+| Bryan | Supabase, notifications, Telegram bot, greedy planner |
 | Kenneth | Categories, forecast, savings, emergency fund |
 | Dave | Navigation and screens |
