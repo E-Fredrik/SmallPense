@@ -96,7 +96,7 @@ class ForecastEvaluationTest {
         val rows = errors.map { (key, values) -> Row(key.first, key.second, values.average(), values.size) }
             .sortedWith(compareBy({ it.checkpoint }, { it.method }))
         val output = File("build/evaluation/forecast_eval.csv")
-        output.parentFile.mkdirs()
+        output.parentFile?.mkdirs()
         output.writeText(
             "checkpoint_day,method,mae_days,cycles\n" +
                 rows.joinToString("\n") { "${it.checkpoint},${it.method},${"%.2f".format(it.mae)},${it.cycles}" } + "\n"
