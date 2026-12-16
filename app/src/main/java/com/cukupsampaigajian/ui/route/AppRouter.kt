@@ -130,6 +130,7 @@ fun AppRouter(container: AppContainer) {
                 AppTab.PLAN -> PlanPage(
                     state = state,
                     onRejectCut = vm::rejectCut,
+                    onSetManualLimit = vm::setManualLimit,
                     onResetRejected = vm::resetRejectedCuts,
                     onLoadSuggestions = vm::loadSuggestions,
                     onSeeTransactions = { currentTab = AppTab.TRANSACTIONS }

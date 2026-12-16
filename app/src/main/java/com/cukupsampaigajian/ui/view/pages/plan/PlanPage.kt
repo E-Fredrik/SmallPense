@@ -42,6 +42,7 @@ import kotlin.math.roundToLong
 fun PlanPage(
     state: MainUiState,
     onRejectCut: (String) -> Unit,
+    onSetManualLimit: (String, Long) -> Unit,
     onResetRejected: () -> Unit,
     onLoadSuggestions: () -> Unit,
     onSeeTransactions: () -> Unit
@@ -311,6 +312,10 @@ fun PlanPage(
                             onValueChange = { raw ->
                                 val rounded = ((raw / 1000f).roundToLong() * 1000L).coerceIn(minBound, maxBound)
                                 customTargets[cut.categoryId] = rounded
+                            },
+                            onValueChangeFinished = {
+                                val chosen = customTargets[cut.categoryId] ?: cut.suggestedDailyLimit
+                                onSetManualLimit(cut.categoryId, chosen)
                             },
                             valueRange = minBound.toFloat()..maxBound.toFloat(),
                             modifier = Modifier.fillMaxWidth()
