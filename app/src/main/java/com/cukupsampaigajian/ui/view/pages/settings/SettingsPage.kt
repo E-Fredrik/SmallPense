@@ -50,6 +50,7 @@ import com.cukupsampaigajian.ui.uistates.MainUiState
 fun SettingsPage(
     state: MainUiState,
     onToggleCapture: (Boolean) -> Unit,
+    onSimulateNotification: () -> String,
     onConnectTelegram: () -> Unit,
     onRefreshTelegram: () -> Unit,
     onSelectReminderChannel: (ReminderChannel) -> Unit,
@@ -62,6 +63,7 @@ fun SettingsPage(
     var hasAccess by remember {
         mutableStateOf(NotificationAccessHelper.isNotificationAccessGranted(context))
     }
+    var demoResult by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -218,6 +220,31 @@ fun SettingsPage(
                                 "2. Buka Pengaturan Akses Notifikasi"
                             }
                         )
+                    }
+
+                    OutlinedButton(
+                        onClick = { demoResult = onSimulateNotification() },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                    ) {
+                        Text(text = "Simulasi Notifikasi Bank (Demo)")
+                    }
+
+                    demoResult?.let { msg ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = msg,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
                     }
                 }
             }

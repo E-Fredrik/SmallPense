@@ -298,6 +298,36 @@ class MainViewModel(
         container.localPreferences.setCaptureEnabled(enabled)
     }
 
+    private var demoNotificationIndex = 0
+
+    fun simulateBankNotification(): String {
+        val samples = listOf(
+            Triple("com.bca", "BCA Mobile", "Pembayaran QRIS berhasil Rp 25.000 di Warteg Bahari"),
+            Triple("com.gojek.app", "GoPay", "Pembayaran berhasil Rp 28.000 di Kopi Kenangan"),
+            Triple("id.dana", "DANA", "Transaksi berhasil Rp 14.000 ke GoRide Kampus")
+        )
+        val (pkg, title, text) = samples[demoNotificationIndex % samples.size]
+        demoNotificationIndex += 1
+        val parsed = container.notificationParser.parse(
+            packageName = pkg,
+            title = title,
+            text = text,
+            nowEpochMs = System.currentTimeMillis() + demoNotificationIndex * 180_000L,
+            today = DateUtils.todayJakarta()
+        ) ?: return "Parser menolak notifikasi simulasi."
+        viewModelScope.launch {
+            container.categoryRepository.ensureDefaults()
+            container.transactionRepository.add(
+                amount = parsed.amount,
+                categoryId = parsed.categoryId,
+                merchant = parsed.merchant,
+                source = TransactionSource.NOTIFICATION,
+                occurredOn = parsed.occurredOn
+            )
+        }
+        return "Tercatat dari $title: ${parsed.merchant} (Rp ${parsed.amount})"
+    }
+
     private companion object {
         const val TELEGRAM_POLL_ATTEMPTS = 40
         const val TELEGRAM_POLL_INTERVAL_MS = 3_000L
