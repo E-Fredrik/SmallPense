@@ -5,11 +5,11 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -95,8 +95,8 @@ fun TelegramCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -117,14 +117,14 @@ fun TelegramCard(
                     }
                 ) {
                     Text(
-                        text = if (status.isLinked) "Terhubung" else "Belum Terhubung",
+                        text = if (status.isLinked) "Terhubung" else "Belum terhubung",
                         style = MaterialTheme.typography.labelLarge,
                         color = if (status.isLinked) {
                             MaterialTheme.colorScheme.onPrimaryContainer
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -149,13 +149,13 @@ fun TelegramCard(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
             ) {
                 Text(
                     text = when {
-                        waitingForLink -> "Menyiapkan..."
-                        status.isLinked -> "Hubungkan Ulang"
-                        else -> "Hubungkan Telegram (1 Klik)"
+                        waitingForLink -> "Menyiapkan…"
+                        status.isLinked -> "Hubungkan ulang"
+                        else -> "Hubungkan Telegram (1 klik)"
                     }
                 )
             }
@@ -167,7 +167,7 @@ fun TelegramCard(
                 )
             }
             Text(
-                text = "Saluran Pengingat",
+                text = "Saluran pengingat",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )

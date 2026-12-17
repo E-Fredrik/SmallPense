@@ -2,6 +2,7 @@ package com.cukupsampaigajian.ui.view.components.elements
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -99,7 +100,7 @@ fun RunOutCard(
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -107,7 +108,7 @@ fun RunOutCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Status Uang Bulanan",
+                    text = "Status uang bulanan",
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.onSurfaceVariant
                 )
@@ -116,8 +117,8 @@ fun RunOutCard(
                     color = statusBg
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -138,7 +139,7 @@ fun RunOutCard(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = if (onTrack && projectedDelta >= 0L) {
-                        "Proyeksi sisa ${CurrencyFormatter.formatRupiah(projectedDelta + targetEndBalance)}"
+                        "Proyeksi sisa ${CurrencyFormatter.formatRupiah(projectedDelta + targetEndBalance).replace(' ', '\u00A0')}"
                     } else {
                         "Habis ${DateUtils.formatShortDate(forecast.runOutDate)}"
                     },
@@ -209,7 +210,7 @@ fun RunOutCard(
                             Text(
                                 text = targetStatusText(projectedDelta),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (projectedDelta >= 0L) Color(0xFF16A34A) else colors.error
+                                color = if (projectedDelta >= 0L) colors.primary else colors.error
                             )
                         }
                     }
@@ -261,7 +262,7 @@ fun TargetEndBalanceDialog(
         containerColor = MaterialTheme.colorScheme.surface,
         titleContentColor = MaterialTheme.colorScheme.onSurface,
         textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        title = { Text("Target Sisa Saat Gajian") },
+        title = { Text("Target sisa saat gajian") },
         text = {
             OutlinedTextField(
                 value = amountText,
@@ -300,8 +301,8 @@ private fun categoryIcon(categoryId: String): ImageVector = when (categoryId) {
 
 private fun sourceBadge(source: TransactionSource): String = when (source) {
     TransactionSource.MANUAL -> "Manual"
-    TransactionSource.NOTIFICATION -> "Notif"
-    TransactionSource.TELEGRAM -> "TG"
+    TransactionSource.NOTIFICATION -> "Notifikasi"
+    TransactionSource.TELEGRAM -> "Telegram"
 }
 
 @Composable
@@ -487,7 +488,7 @@ fun SavingsGoalCard(
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -534,7 +535,7 @@ fun SavingsGoalCard(
                         text = "$pct%",
                         style = MaterialTheme.typography.labelMedium,
                         color = badgeFg,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -555,7 +556,7 @@ fun SavingsGoalCard(
                     verticalAlignment = Alignment.Bottom
                 ) {
                     Text(
-                        text = CurrencyFormatter.formatRupiah(goal.savedAmount),
+                        text = CurrencyFormatter.formatRupiah(goal.savedAmount).replace(' ', '\u00A0'),
                         style = MaterialTheme.typography.headlineSmall,
                         color = colors.onSurface
                     )
@@ -576,7 +577,7 @@ fun SavingsGoalCard(
                     text = if (goal.remainingAmount > 0L) {
                         "Kurang ${CurrencyFormatter.formatRupiah(goal.remainingAmount)} lagi"
                     } else {
-                        "Target tercapai!"
+                        "Target tercapai"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
@@ -585,9 +586,9 @@ fun SavingsGoalCard(
                 Button(
                     onClick = { onQuickDeposit(50_000L) },
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(44.dp)
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text(text = "Tambah Setoran")
+                    Text(text = "Tambah setoran")
                 }
             }
         }

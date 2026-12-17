@@ -62,7 +62,7 @@ fun SavingsPage(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             TargetEndBalanceCard(
@@ -136,7 +136,7 @@ private fun TargetEndBalanceCard(
                 verticalAlignment = Alignment.Top
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
@@ -156,12 +156,12 @@ private fun TargetEndBalanceCard(
                     }
                     Column {
                         Text(
-                            text = "Target Sisa Saat Gajian",
+                            text = "Target sisa saat gajian",
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.onPrimaryContainer
                         )
                         Text(
-                            text = CurrencyFormatter.formatRupiah(targetEndBalance),
+                            text = CurrencyFormatter.formatRupiah(targetEndBalance).replace(' ', '\u00A0'),
                             style = MaterialTheme.typography.headlineSmall,
                             color = colors.onPrimaryContainer
                         )
@@ -172,7 +172,7 @@ private fun TargetEndBalanceCard(
                         text = pillText,
                         style = MaterialTheme.typography.labelMedium,
                         color = pillContent,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -198,10 +198,10 @@ private fun TargetEndBalanceCard(
                     border = BorderStroke(1.dp, colors.outlineVariant)
                 ) {
                     Text(
-                        text = "Ubah Target",
+                        text = "Ubah target",
                         style = MaterialTheme.typography.labelLarge,
                         color = colors.primary,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                     )
                 }
             }
@@ -229,7 +229,7 @@ private fun AddDepositDialog(
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it.filter(Char::isDigit) },
-                    label = { Text("Nominal Setoran (Rp)") },
+                    label = { Text("Nominal setoran (Rp)") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     shape = RoundedCornerShape(12.dp),
@@ -256,7 +256,7 @@ private fun AddDepositDialog(
                     if (amount > 0L) onConfirm(amount)
                 }
             ) {
-                Text("Setor Sekarang")
+                Text("Setor sekarang")
             }
         },
         dismissButton = {

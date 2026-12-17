@@ -1,6 +1,7 @@
 package com.cukupsampaigajian.ui.view.pages.settings
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -113,11 +114,11 @@ fun SettingsPage(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -125,7 +126,7 @@ fun SettingsPage(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Akses Notifikasi Bank & E-Wallet",
+                            text = "Akses notifikasi bank & e-wallet",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -138,14 +139,14 @@ fun SettingsPage(
                             }
                         ) {
                             Text(
-                                text = if (hasAccess) "Aktif" else "Belum Aktif",
+                                text = if (hasAccess) "Aktif" else "Belum aktif",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = if (hasAccess) {
                                     MaterialTheme.colorScheme.onPrimaryContainer
                                 } else {
                                     MaterialTheme.colorScheme.error
                                 },
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
                     }
@@ -200,7 +201,7 @@ fun SettingsPage(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                         ) {
                             Text(text = "1. Buka Info Aplikasi (Izinkan Pengaturan Terbatas)")
                         }
@@ -211,11 +212,11 @@ fun SettingsPage(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                     ) {
                         Text(
                             text = if (hasAccess) {
-                                "Kelola Akses Notifikasi"
+                                "Kelola akses notifikasi"
                             } else {
                                 "2. Buka Pengaturan Akses Notifikasi"
                             }
@@ -234,14 +235,14 @@ fun SettingsPage(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "Interval Pengingat Harian",
+                        text = "Interval pengingat harian",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -270,11 +271,11 @@ fun SettingsPage(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -282,7 +283,7 @@ fun SettingsPage(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Status Akun",
+                            text = "Status akun",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -298,8 +299,8 @@ fun SettingsPage(
                         }
                         val badgeText = when {
                             state.isSignedIn -> "Terverifikasi"
-                            state.pendingVerificationEmail != null -> "Perlu Verifikasi"
-                            else -> "Mode Lokal"
+                            state.pendingVerificationEmail != null -> "Perlu verifikasi"
+                            else -> "Mode lokal"
                         }
                         Surface(
                             shape = RoundedCornerShape(999.dp),
@@ -309,7 +310,7 @@ fun SettingsPage(
                                 text = badgeText,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = badgeFg,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
                     }
@@ -333,7 +334,7 @@ fun SettingsPage(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                         ) {
                             Text(text = "Keluar (Logout)")
                         }
@@ -346,7 +347,7 @@ fun SettingsPage(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                         ) {
                             Text(text = "Masuk / Daftar Akun Supabase")
                         }

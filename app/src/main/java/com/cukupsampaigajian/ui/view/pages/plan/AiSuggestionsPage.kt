@@ -7,6 +7,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -82,23 +83,17 @@ fun AiSuggestionsPage(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Kembali ke Rencana"
+                            contentDescription = "Kembali ke rencana"
                         )
                     }
                 },
                 actions = {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.padding(end = 12.dp)
-                    ) {
-                        Text(
-                            text = "Asisten Hemat",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
+                    Text(
+                        text = "Asisten Hemat",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = 16.dp)
+                    )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
@@ -111,7 +106,7 @@ fun AiSuggestionsPage(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 Button(
@@ -120,15 +115,15 @@ fun AiSuggestionsPage(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
+                        imageVector = Icons.Rounded.Lightbulb,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "Minta Saran AI Baru")
+                    Text(text = "Minta saran AI baru")
                 }
             }
 
@@ -163,7 +158,7 @@ fun AiSuggestionsPage(
                                 }
                                 Column {
                                     Text(
-                                        text = "Menganalisis pengeluaranmu...",
+                                        text = "Menganalisis pengeluaranmu…",
                                         style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
@@ -206,7 +201,7 @@ fun AiSuggestionsPage(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Riwayat Saran",
+                        text = "Riwayat saran",
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -227,7 +222,7 @@ fun AiSuggestionsPage(
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Text(
-                            text = "Belum ada saran tersimpan. Tekan \"Minta Saran AI Baru\" untuk mendapatkan rekomendasi hemat sesuai pengeluaranmu.",
+                            text = "Belum ada saran tersimpan. Tekan \"Minta saran AI baru\" untuk mendapatkan rekomendasi hemat sesuai pengeluaranmu.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(20.dp)
@@ -238,7 +233,7 @@ fun AiSuggestionsPage(
                 items(state.suggestions, key = { it.id }) { suggestion ->
                     val statusBg = if (isOnTrack) Color(0xFFDCFCE7) else Color(0xFFFEF3C7)
                     val statusFg = if (isOnTrack) Color(0xFF14532D) else Color(0xFF78350F)
-                    val statusLabel = if (isOnTrack) "Aman" else "Perlu Hemat"
+                    val statusLabel = if (isOnTrack) "Aman" else "Perlu hemat"
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -257,8 +252,9 @@ fun AiSuggestionsPage(
                             ) {
                                 Text(
                                     text = suggestion.title,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 Surface(
                                     shape = RoundedCornerShape(999.dp),
@@ -268,16 +264,16 @@ fun AiSuggestionsPage(
                                         text = statusLabel,
                                         style = MaterialTheme.typography.labelMedium,
                                         color = statusFg,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
                             }
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.Top
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    imageVector = Icons.Rounded.Lightbulb,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier

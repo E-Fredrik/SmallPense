@@ -3,6 +3,7 @@ package com.cukupsampaigajian.ui.view.pages.onboarding
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -83,16 +84,16 @@ fun OnboardingPage(
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
@@ -123,7 +124,7 @@ fun OnboardingPage(
                             text = if (step == 0) "Langkah 1 / 2" else "Langkah 2 / 2",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
                 }
@@ -193,7 +194,7 @@ fun OnboardingPage(
                             border = if (loginSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp)
+                                .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable {
                                     isRegister = false
@@ -215,7 +216,7 @@ fun OnboardingPage(
                             border = if (!loginSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp)
+                                .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable {
                                     isRegister = true
@@ -243,7 +244,7 @@ fun OnboardingPage(
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (step == 0) {
                         OutlinedTextField(
@@ -378,7 +379,7 @@ fun OnboardingPage(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(50.dp)
+                                .heightIn(min = 48.dp)
                         ) {
                             if (state.authLoading) {
                                 CircularProgressIndicator(
@@ -451,9 +452,9 @@ fun OnboardingPage(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(50.dp)
+                                .heightIn(min = 48.dp)
                         ) {
-                            Text(text = "Mulai Sekarang")
+                            Text(text = "Mulai sekarang")
                         }
                     }
                 }

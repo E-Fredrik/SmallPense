@@ -1,6 +1,7 @@
 package com.cukupsampaigajian.ui.view.pages.plan
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,6 +37,9 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -89,14 +93,14 @@ fun PlanPage(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Rencana Hemat",
+                    text = "Rencana hemat",
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 if (!plan?.rejectedCategoryIds.isNullOrEmpty() || customTargets.isNotEmpty() || plan?.cuts?.any { it.isManual } == true) {
                     TextButton(
                         onClick = {
-                            recalculatingMessage = "Mengembalikan semua kategori..."
+                            recalculatingMessage = "Mengembalikan semua kategori…"
                             customTargets.clear()
                             onResetRejected()
                         }
@@ -118,7 +122,7 @@ fun PlanPage(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "Saran Penghematan Harian",
+                        text = "Saran penghematan harian",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
@@ -143,8 +147,8 @@ fun PlanPage(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Surface(
                             shape = RoundedCornerShape(999.dp),
@@ -154,7 +158,7 @@ fun PlanPage(
                                 text = "Pengeluaran aman hari ini",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
                         Text(
@@ -180,18 +184,18 @@ fun PlanPage(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                         ) {
-                            Text(text = "Minta Saran AI")
+                            Text(text = "Minta saran AI")
                         }
                         OutlinedButton(
                             onClick = onSeeTransactions,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                         ) {
-                            Text(text = "Lihat Transaksi")
+                            Text(text = "Lihat transaksi")
                         }
                         if (surplusDaily > 0L) {
                             Surface(
@@ -240,7 +244,7 @@ fun PlanPage(
                         } else {
                             MaterialTheme.colorScheme.onErrorContainer
                         },
-                        modifier = Modifier.padding(14.dp)
+                        modifier = Modifier.padding(16.dp)
                     )
                 }
             }
@@ -302,7 +306,7 @@ fun PlanPage(
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     },
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
                         }
@@ -319,7 +323,7 @@ fun PlanPage(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = "${CurrencyFormatter.formatRupiah(cut.currentDailySpend)}/hr",
+                                    text = "${CurrencyFormatter.formatRupiah(cut.currentDailySpend)}/hari",
                                     style = AmountTextStyle,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -336,7 +340,7 @@ fun PlanPage(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = "${CurrencyFormatter.formatRupiah(currentLimit)}/hr",
+                                    text = "${CurrencyFormatter.formatRupiah(currentLimit)}/hari",
                                     style = AmountTextStyle,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -354,7 +358,12 @@ fun PlanPage(
                                 onSetManualLimit(cut.categoryId, chosen)
                             },
                             valueRange = minBound.toFloat()..maxBound.toFloat(),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics {
+                                    contentDescription = "Batas harian ${cut.categoryName}"
+                                    stateDescription = "${CurrencyFormatter.formatRupiah(currentLimit)} per hari"
+                                }
                         )
 
                         Row(
@@ -364,7 +373,7 @@ fun PlanPage(
                         ) {
                             OutlinedButton(
                                 onClick = {
-                                    recalculatingMessage = "Membiarkan ${cut.categoryName} dan menghitung ulang..."
+                                    recalculatingMessage = "Membiarkan ${cut.categoryName} dan menghitung ulang…"
                                     customTargets.remove(cut.categoryId)
                                     onRejectCut(cut.categoryId)
                                 },
@@ -397,9 +406,9 @@ fun PlanPage(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
+                        .heightIn(min = 48.dp)
                 ) {
-                    Text(text = "Minta Saran AI")
+                    Text(text = "Minta saran AI")
                 }
             }
         }
@@ -425,7 +434,7 @@ fun PlanPage(
                         )
                         Column {
                             Text(
-                                text = "Menganalisis pengeluaranmu...",
+                                text = "Menganalisis pengeluaranmu…",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -462,7 +471,7 @@ fun PlanPage(
             confirmButton = {},
             text = {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CircularProgressIndicator(
