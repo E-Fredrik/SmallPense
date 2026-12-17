@@ -6,4 +6,4 @@ Declared in `gradle/libs.versions.toml`: AndroidX (Core, Lifecycle, Activity Com
 
 ## Fonts, icons and data
 
-No custom fonts or bundled datasets. Typography uses the system sans-serif family.
+Plus Jakarta Sans by Tokotype (SIL Open Font License 1.1), bundled in `app/src/main/res/font/`: https://github.com/tokotype/PlusJakartaSans. Licence text: https://openfontlicense.org. No bundled datasets.
