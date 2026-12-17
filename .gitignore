@@ -11,9 +11,17 @@
 .claude/
 
 # Secrets
+.env
 local.properties
 supabase/.env
 supabase/functions/.env
 
 # Team zip
 /CukupSampaiGajian-team-files-*.zip
+
+# Build output
+/build/
+/app/build/
+.gradle/
+.idea/
+*.iml
