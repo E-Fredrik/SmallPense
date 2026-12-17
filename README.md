@@ -11,7 +11,7 @@ Features are added one pull request at a time, each from its own `feat/<feature-
 | Feature | Where | Status |
 | --- | --- | --- |
 | Repository skeleton, ownership and commit rules | Gradle files, `app/` | Builds not verified yet |
-| Design system and theme | `ui/theme/`, `utils/` | Not started |
+| Design system and theme (light and dark, Rupiah and date helpers) | `ui/theme/`, `utils/` | Unit tests for helpers, not built yet |
 
 ## Setup
 
