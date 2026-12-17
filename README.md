@@ -1,0 +1,27 @@
+# Cukup Sampai Gajian
+
+Android app that tells students and young workers the day their money runs out before the next payday, and what to cut so it lasts. Built for the Artificial Intelligence course (IMT01307503), Class B Team 09, Universitas Ciputra Surabaya.
+
+Spending comes from bank and e-wallet notifications, manual entries, or a Telegram message such as `makan 25rb`. Linear regression predicts the run-out day, a greedy planner picks which variable spending to cut, and Gen AI words suggestions for the chosen cuts.
+
+## Features
+
+Features are added one pull request at a time, each from its own `feat/<feature-name>` branch.
+
+| Feature | Where | Status |
+| --- | --- | --- |
+| Repository skeleton, ownership and commit rules | Gradle files, `app/` | Builds not verified yet |
+| Design system and theme | `ui/theme/`, `utils/` | Not started |
+
+## Setup
+
+Build with `./gradlew assembleDebug`. Run tests with `./gradlew testDebugUnitTest lintDebug`.
+
+## Contributors
+
+| Name | Area |
+| --- | --- |
+| Life | Skeleton, design system, data layer, Room cache and sync, evaluation, merging |
+| Bryan | Supabase, notifications, Telegram bot, greedy planner |
+| Kenneth | Categories, forecast, savings, emergency fund |
+| Dave | Navigation and screens |
