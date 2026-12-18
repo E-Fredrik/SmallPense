@@ -14,12 +14,15 @@ Features are added one pull request at a time, each from its own `feat/<feature-
 | Design system and theme (light and dark, Rupiah and date helpers) | `ui/theme/`, `utils/` | Unit tests for helpers, not built yet |
 | Theme redesign (teal and amber palette, Plus Jakarta Sans, shape scale) | `ui/theme/`, `res/font/` | Unit tests only, not checked on a phone |
 | Notification access permission flow (detect, open system settings) | `data/service/NotificationAccessHelper.kt` | Unit tests for the detection logic, not tested on a phone |
+| Gradle wrapper (`./gradlew`, Gradle 8.11.1) | `gradlew`, `gradlew.bat`, `gradle/wrapper/` | `./gradlew testDebugUnitTest assembleDebug lintDebug` passes locally |
 | Spending categories and fixed costs | `budget/` | Unit tests added, awaiting Docker check |
 | Supabase project config and email/password sign in with local fallback (L01) | `supabase/`, `data/remote/`, `data/local/`, `data/repository/` | Unit tests, assembleDebug and lintDebug passed |
 
 ## Setup
 
 Build with `./gradlew assembleDebug`. Run tests with `./gradlew testDebugUnitTest lintDebug`.
+
+If Android Studio shows `Unresolved reference: R` or a missing `app_name`, the Gradle sync failed and the resources were never generated. Use JDK 17 (Settings, Build Tools, Gradle, Gradle JDK), make sure the Android SDK path is set (`sdk.dir` in `local.properties`), then run File, Sync Project with Gradle Files and Build, Make Project.
 
 ## Contributors
 
