@@ -13,6 +13,7 @@ Features are added one pull request at a time, each from its own `feat/<feature-
 | Repository skeleton, ownership and commit rules | Gradle files, `app/` | Builds not verified yet |
 | Design system and theme (light and dark, Rupiah and date helpers) | `ui/theme/`, `utils/` | Unit tests for helpers, not built yet |
 | Theme redesign (teal and amber palette, Plus Jakarta Sans, shape scale) | `ui/theme/`, `res/font/` | Unit tests only, not checked on a phone |
+| Supabase project config and email/password sign in with local fallback (L01) | `supabase/`, `data/remote/`, `data/local/`, `data/repository/` | Unit tests, assembleDebug and lintDebug passed |
 
 ## Setup
 
