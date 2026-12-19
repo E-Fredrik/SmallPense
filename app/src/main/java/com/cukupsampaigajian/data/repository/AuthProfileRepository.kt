@@ -139,7 +139,7 @@ class DefaultAuthProfileRepository(
         runCatching {
             client.postgrest["profiles"].upsert(
                 ProfileDto(
-                    id = updated.userId,
+                    userId = updated.userId,
                     paydayDay = updated.paydayDay,
                     monthlyIncome = updated.monthlyIncome,
                     estimatedDailySpend = updated.estimatedDailySpend,
@@ -184,7 +184,7 @@ class DefaultAuthProfileRepository(
     private suspend fun pullRemoteProfile(client: SupabaseClient, userId: String) {
         val remote = runCatching {
             client.postgrest["profiles"]
-                .select { filter { eq("id", userId) } }
+                .select { filter { eq("user_id", userId) } }
                 .decodeSingleOrNull<ProfileDto>()
         }.getOrNull() ?: return
 
