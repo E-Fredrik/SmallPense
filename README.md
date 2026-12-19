@@ -17,6 +17,7 @@ Features are added one pull request at a time, each from its own `feat/<feature-
 | Gradle wrapper (`./gradlew`, Gradle 8.11.1) | `gradlew`, `gradlew.bat`, `gradle/wrapper/` | `./gradlew testDebugUnitTest assembleDebug lintDebug` passes locally |
 | Spending categories and fixed costs | `budget/` | Unit tests added, awaiting Docker check |
 | Supabase project config and email/password sign in with local fallback (L01) | `supabase/`, `data/remote/`, `data/local/`, `data/repository/` | Unit tests, assembleDebug and lintDebug passed |
+| Transactions schema, RLS policies and table DTOs (L02) | `supabase/migrations/`, `data/dto/`, `data/repository/AuthProfileRepository.kt` | Unit tests, assembleDebug and lintDebug passed; verified on live Supabase |
 
 ## Setup
 
