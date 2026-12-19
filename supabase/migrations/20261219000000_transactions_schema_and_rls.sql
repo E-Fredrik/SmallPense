@@ -88,8 +88,15 @@ create policy "savings_goals_own" on public.savings_goals
     for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 drop policy if exists "telegram_links_own" on public.telegram_links;
-create policy "telegram_links_own" on public.telegram_links
-    for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "telegram_links_select_own" on public.telegram_links;
+drop policy if exists "telegram_links_update_own" on public.telegram_links;
+create policy "telegram_links_select_own" on public.telegram_links
+    for select using (auth.uid() = user_id);
+create policy "telegram_links_update_own" on public.telegram_links
+    for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+revoke insert, update, delete on public.telegram_links from authenticated;
+grant update (reminder_channel) on public.telegram_links to authenticated;
 
 drop policy if exists "forecast_snapshots_own" on public.forecast_snapshots;
 create policy "forecast_snapshots_own" on public.forecast_snapshots
