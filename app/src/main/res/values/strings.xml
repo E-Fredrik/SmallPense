@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SmallPense</string>
+    <string name="notification_listener_label">Pencatat Pengeluaran Otomatis</string>
     <string name="notification_access_rationale">Aktifkan akses notifikasi agar pengeluaran dari bank dan e-wallet tercatat otomatis di ponselmu. Kamu bisa mematikannya kapan saja.</string>
 </resources>
