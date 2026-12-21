@@ -58,6 +58,29 @@ class SpendingNotificationParserTest {
     }
 
     @Test
+    fun readsBcaFinancialDiaryExpenseWithItsCategory() {
+        assertEquals(
+            ParsedSpending(1_234_500L, null, LocalDate.of(2026, 12, 22), "BCA Mobile", "Belanja Bulanan"),
+            parse(
+                "Financial Diary: Pengeluaran sebesar IDR 1,234,500.00 di kategori Belanja Bulanan.",
+                "com.bca",
+                "BCA mobile"
+            )
+        )
+    }
+
+    @Test
+    fun ignoresBcaFinancialDiaryIncome() {
+        assertNull(
+            parse(
+                "Financial Diary: Pemasukan sebesar IDR 75,000.00 dari ****DOE ***JOHN di kategori Transfer Rekening.",
+                "com.bca",
+                "BCA mobile"
+            )
+        )
+    }
+
+    @Test
     fun ignoresAppsOutsideTheAllowList() {
         assertNull(parse("Pembayaran Rp25.000 berhasil", "com.example.chat"))
     }

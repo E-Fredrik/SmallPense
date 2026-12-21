@@ -15,7 +15,7 @@ Features are added one pull request at a time, each from its own `feat/<feature-
 | Theme redesign (teal and amber palette, Plus Jakarta Sans, shape scale) | `ui/theme/`, `res/font/` | Unit tests only, not checked on a phone |
 | Notification access permission flow (detect, open system settings) | `data/service/NotificationAccessHelper.kt` | Unit tests for the detection logic, not tested on a phone |
 | Notification listener service (allow list, capture toggle, hands text to a handler off the main thread) | `data/service/SpendingNotificationListenerService.kt`, `NotificationFilter.kt`, `NotificationPipeline.kt` | Unit tests for the filter and dispatch, not tested on a phone |
-| Bank and e-wallet notification parser (outgoing amount, merchant, Jakarta date, source app) | `notifications/` | Unit tests with invented message texts, not checked against real app notifications, not wired to the database yet |
+| Bank and e-wallet notification parser (outgoing amount, merchant or category, Jakarta date, source app) | `notifications/` | BCA Financial Diary wording taken from real notifications, other apps use invented texts, not checked on a phone, not wired to the database yet |
 | Gradle wrapper (`./gradlew`, Gradle 8.11.1) | `gradlew`, `gradlew.bat`, `gradle/wrapper/` | `./gradlew testDebugUnitTest assembleDebug lintDebug` passes locally |
 | Spending categories and fixed costs | `budget/` | Unit tests added, awaiting Docker check |
 | Supabase project config and email/password sign in with local fallback (L01) | `supabase/`, `data/remote/`, `data/local/`, `data/repository/` | Unit tests, assembleDebug and lintDebug passed |

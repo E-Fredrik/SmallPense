@@ -10,16 +10,17 @@ data class ParsedSpending(
     val amountRupiah: Long,
     val merchant: String?,
     val date: LocalDate,
-    val sourceApp: String
+    val sourceApp: String,
+    val category: String? = null
 )
 
 object SpendingNotificationParser {
     private val outgoing = Regex(
-        "\\b(pembayaran|pembelian|transaksi|transfer ke|bayar ke|dibayar|debet|debit)\\b",
+        "\\b(pengeluaran|pembayaran|pembelian|transaksi|transfer ke|bayar ke|dibayar|debet|debit)\\b",
         RegexOption.IGNORE_CASE
     )
     private val notSpending = Regex(
-        "\\b(terima|diterima|menerima|masuk|top ?up|isi saldo|otp|kode verifikasi|gagal|ditolak|dibatalkan|refund|pengembalian|promo|diskon|voucher)\\b",
+        "\\b(pemasukan|terima|diterima|menerima|masuk|top ?up|isi saldo|otp|kode verifikasi|gagal|ditolak|dibatalkan|refund|pengembalian|promo|diskon|voucher)\\b",
         RegexOption.IGNORE_CASE
     )
     private val amount = Regex(
@@ -30,6 +31,7 @@ object SpendingNotificationParser {
         "\\b(?:ke|kepada|di)\\s+(.+?)(?=\\s+(?:berhasil|sebesar|senilai|sejumlah|pada|dengan|menggunakan|via|pakai|Rp|IDR)\\b|[.!,;](?:\\s|$)|$)",
         RegexOption.IGNORE_CASE
     )
+    private val categoryPattern = Regex("\\bdi kategori\\s+([^.]+)", RegexOption.IGNORE_CASE)
     private val accountNumber = Regex("\\d{5,}")
 
     private const val MAX_AMOUNT_DIGITS = 12
@@ -44,14 +46,20 @@ object SpendingNotificationParser {
         val rupiah = digits.toLong()
         if (rupiah == 0L) return null
 
+        val category = categoryPattern.find(notification.text)?.groupValues?.get(1)?.trim()
         val merchant = merchantPattern.find(notification.text)?.groupValues?.get(1)?.trim()
-            ?.takeUnless { accountNumber.containsMatchIn(it) || it.startsWith("rekening", ignoreCase = true) }
+            ?.takeUnless {
+                category != null ||
+                    accountNumber.containsMatchIn(it) ||
+                    it.startsWith("rekening", ignoreCase = true)
+            }
 
         return ParsedSpending(
             amountRupiah = rupiah,
             merchant = merchant,
             date = Instant.ofEpochMilli(notification.postedAtMillis).atZone(DateUtils.jakartaZone).toLocalDate(),
-            sourceApp = sourceApp
+            sourceApp = sourceApp,
+            category = category
         )
     }
 }
