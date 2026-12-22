@@ -16,6 +16,7 @@ Features are added one pull request at a time, each from its own `feat/<feature-
 | Notification access permission flow (detect, open system settings) | `data/service/NotificationAccessHelper.kt` | Unit tests for the detection logic, not tested on a phone |
 | Notification listener service (allow list, capture toggle, hands text to a handler off the main thread) | `data/service/SpendingNotificationListenerService.kt`, `NotificationFilter.kt`, `NotificationPipeline.kt` | Unit tests for the filter and dispatch, not tested on a phone |
 | Room cache and transaction repository (add, update, soft delete, restore, observe by pay cycle) | `data/local/`, `data/repository/TransactionRepository.kt` | Unit tests with a fake DAO; Room queries not run on a device |
+| Bank and e-wallet notification parser (outgoing amount, merchant or category, Jakarta date, source app) | `notifications/` | BCA Financial Diary wording taken from real notifications, other apps use invented texts, not checked on a phone, not wired to the database yet |
 | Gradle wrapper (`./gradlew`, Gradle 8.11.1) | `gradlew`, `gradlew.bat`, `gradle/wrapper/` | `./gradlew testDebugUnitTest assembleDebug lintDebug` passes locally |
 | Spending categories and fixed costs | `budget/` | Unit tests added, awaiting Docker check |
 | Daily spending aggregation | `budget/` | Unit tests added, awaiting Docker check |
