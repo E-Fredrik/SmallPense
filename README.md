@@ -15,6 +15,7 @@ Features are added one pull request at a time, each from its own `feat/<feature-
 | Theme redesign (teal and amber palette, Plus Jakarta Sans, shape scale) | `ui/theme/`, `res/font/` | Unit tests only, not checked on a phone |
 | Notification access permission flow (detect, open system settings) | `data/service/NotificationAccessHelper.kt` | Unit tests for the detection logic, not tested on a phone |
 | Notification listener service (allow list, capture toggle, hands text to a handler off the main thread) | `data/service/SpendingNotificationListenerService.kt`, `NotificationFilter.kt`, `NotificationPipeline.kt` | Unit tests for the filter and dispatch, not tested on a phone |
+| Room cache and transaction repository (add, update, soft delete, restore, observe by pay cycle) | `data/local/`, `data/repository/TransactionRepository.kt` | Unit tests with a fake DAO; Room queries not run on a device |
 | Gradle wrapper (`./gradlew`, Gradle 8.11.1) | `gradlew`, `gradlew.bat`, `gradle/wrapper/` | `./gradlew testDebugUnitTest assembleDebug lintDebug` passes locally |
 | Spending categories and fixed costs | `budget/` | Unit tests added, awaiting Docker check |
 | Supabase project config and email/password sign in with local fallback (L01) | `supabase/`, `data/remote/`, `data/local/`, `data/repository/` | Unit tests, assembleDebug and lintDebug passed |
