@@ -36,7 +36,7 @@ data class TransactionUpsertDto(
     val source: String,
     @SerialName("occurred_on") val occurredOn: String,
     @SerialName("updated_at") val updatedAt: String,
-    val deleted: Boolean = false
+    val deleted: Boolean
 )
 
 @Serializable

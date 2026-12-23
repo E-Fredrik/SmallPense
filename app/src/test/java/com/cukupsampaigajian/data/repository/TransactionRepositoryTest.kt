@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -294,5 +296,42 @@ class TransactionRepositoryTest {
         assertEquals(22_000L, stored.amount)
         assertEquals(5_000L, stored.updatedAtEpochMs)
         assertFalse(stored.synced)
+    }
+
+    @Test
+    fun restoreSyncsDeletedFalseAndRemainsActiveOnSubsequentSync() = runBlocking {
+        val remote = FakeTransactionRemoteDataSource()
+        val engine = TransactionSyncEngine(dao, remote)
+        val local = repo.add(20_000L, "makan", "Mie Ayam", TransactionSource.MANUAL, day)
+
+        val encoded = Json.encodeToString(
+            TransactionUpsertDto(
+                id = local.id,
+                userId = "user-1",
+                amount = 20_000L,
+                categoryId = "makan",
+                merchant = "Mie Ayam",
+                source = "manual",
+                occurredOn = "2026-12-21",
+                updatedAt = Instant.ofEpochMilli(1_000L).toString(),
+                deleted = false
+            )
+        )
+        assertTrue(encoded.contains("\"deleted\":false"))
+
+        clock = 2_000L
+        repo.softDelete(local.id)
+        engine.syncNow()
+        assertTrue(remote.remoteRows[local.id]!!.deleted)
+
+        clock = 3_000L
+        repo.restore(local.id)
+        engine.syncNow()
+        assertFalse(remote.remoteRows[local.id]!!.deleted)
+
+        engine.syncNow()
+        assertEquals(listOf(local.id), repo.observeAll().first().map { it.id })
+        assertFalse(dao.getById(local.id)!!.deleted)
+        assertTrue(dao.getById(local.id)!!.synced)
     }
 }
