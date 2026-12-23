@@ -20,7 +20,7 @@ object SpendingNotificationParser {
         RegexOption.IGNORE_CASE
     )
     private val notSpending = Regex(
-        "\\b(pemasukan|terima|diterima|menerima|masuk|top ?up|isi saldo|otp|kode verifikasi|gagal|ditolak|dibatalkan|refund|pengembalian|promo|diskon|voucher)\\b",
+        "\\b(pemasukan|terima|diterima|menerima|masuk|top ?up|isi saldo|otp|kode verifikasi|gagal|ditolak|dibatalkan|pending|diproses|dalam proses|menunggu|refund|pengembalian|promo|diskon|voucher)\\b",
         RegexOption.IGNORE_CASE
     )
     private val amount = Regex(
