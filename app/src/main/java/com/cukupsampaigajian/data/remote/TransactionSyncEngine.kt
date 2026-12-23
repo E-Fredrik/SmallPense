@@ -1,11 +1,13 @@
 package com.cukupsampaigajian.data.remote
 
 import com.cukupsampaigajian.data.dto.TransactionDto
+import com.cukupsampaigajian.data.dto.TransactionUpsertDto
 import com.cukupsampaigajian.data.local.TransactionDao
 import com.cukupsampaigajian.data.local.TransactionEntity
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,7 +23,7 @@ import java.time.OffsetDateTime
 
 interface TransactionRemoteDataSource {
     suspend fun currentUserId(): String?
-    suspend fun upsertTransactions(dtos: List<TransactionDto>)
+    suspend fun upsertTransactions(dtos: List<TransactionUpsertDto>)
     suspend fun fetchTransactions(userId: String): List<TransactionDto>
 }
 
@@ -32,7 +34,7 @@ class SupabaseTransactionRemoteDataSource(
     override suspend fun currentUserId(): String? =
         supabase?.auth?.currentUserOrNull()?.id
 
-    override suspend fun upsertTransactions(dtos: List<TransactionDto>) {
+    override suspend fun upsertTransactions(dtos: List<TransactionUpsertDto>) {
         val client = supabase ?: return
         if (dtos.isEmpty()) return
         client.from("transactions").upsert(dtos)
@@ -81,7 +83,7 @@ class TransactionSyncEngine(
             ?: return SyncResult(skippedSignedOut = true)
 
         _status.value = _status.value.copy(isSyncing = true, lastError = null)
-        return runCatching {
+        return try {
             val pulled = pullAndMergeLocked(userId)
             val pushed = pushUnsyncedLocked(userId)
             _status.value = SyncStatus(
@@ -90,28 +92,11 @@ class TransactionSyncEngine(
                 lastError = null
             )
             SyncResult(pushedCount = pushed, pulledCount = pulled)
-        }.getOrElse { failure ->
-            val message = failure.message ?: failure.javaClass.simpleName
-            _status.value = _status.value.copy(isSyncing = false, lastError = message)
-            SyncResult(error = message)
-        }
-    }
-
-    suspend fun syncPending(): SyncResult = mutex.withLock {
-        val userId = remote.currentUserId()
-            ?: return SyncResult(skippedSignedOut = true)
-
-        _status.value = _status.value.copy(isSyncing = true, lastError = null)
-        return runCatching {
-            val pushed = pushUnsyncedLocked(userId)
-            _status.value = SyncStatus(
-                isSyncing = false,
-                lastSyncedAtEpochMs = nowMillis(),
-                lastError = null
-            )
-            SyncResult(pushedCount = pushed)
-        }.getOrElse { failure ->
-            val message = failure.message ?: failure.javaClass.simpleName
+        } catch (e: CancellationException) {
+            _status.value = _status.value.copy(isSyncing = false)
+            throw e
+        } catch (e: Exception) {
+            val message = e.message ?: e.javaClass.simpleName
             _status.value = _status.value.copy(isSyncing = false, lastError = message)
             SyncResult(error = message)
         }
@@ -122,7 +107,7 @@ class TransactionSyncEngine(
             ?: return SyncResult(skippedSignedOut = true)
 
         _status.value = _status.value.copy(isSyncing = true, lastError = null)
-        return runCatching {
+        return try {
             val pulled = pullAndMergeLocked(userId)
             _status.value = SyncStatus(
                 isSyncing = false,
@@ -130,8 +115,11 @@ class TransactionSyncEngine(
                 lastError = null
             )
             SyncResult(pulledCount = pulled)
-        }.getOrElse { failure ->
-            val message = failure.message ?: failure.javaClass.simpleName
+        } catch (e: CancellationException) {
+            _status.value = _status.value.copy(isSyncing = false)
+            throw e
+        } catch (e: Exception) {
+            val message = e.message ?: e.javaClass.simpleName
             _status.value = _status.value.copy(isSyncing = false, lastError = message)
             SyncResult(error = message)
         }
@@ -177,8 +165,7 @@ class TransactionSyncEngine(
         val unsynced = dao.getUnsynced()
         if (unsynced.isEmpty()) return 0
         val dtos = unsynced.map { item ->
-            val iso = Instant.ofEpochMilli(item.updatedAtEpochMs).toString()
-            TransactionDto(
+            TransactionUpsertDto(
                 id = item.id,
                 userId = userId,
                 amount = item.amount,
@@ -186,16 +173,21 @@ class TransactionSyncEngine(
                 merchant = item.merchant,
                 source = item.source,
                 occurredOn = item.occurredOn,
-                createdAt = iso,
-                updatedAt = iso,
+                updatedAt = Instant.ofEpochMilli(item.updatedAtEpochMs).toString(),
                 deleted = item.deleted
             )
         }
         remote.upsertTransactions(dtos)
-        dao.markSynced(unsynced.map { it.id })
+        for (item in unsynced) {
+            dao.markSyncedIfUnchanged(item.id, item.updatedAtEpochMs)
+        }
         return unsynced.size
     }
 
     private fun parseEpochMillis(isoTimestamp: String): Long? =
-        runCatching { OffsetDateTime.parse(isoTimestamp).toInstant().toEpochMilli() }.getOrNull()
+        try {
+            OffsetDateTime.parse(isoTimestamp).toInstant().toEpochMilli()
+        } catch (_: Exception) {
+            null
+        }
 }

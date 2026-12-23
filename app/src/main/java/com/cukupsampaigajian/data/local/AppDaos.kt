@@ -29,8 +29,8 @@ interface TransactionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(items: List<TransactionEntity>)
 
-    @Query("UPDATE transactions SET synced = 1 WHERE id IN (:ids)")
-    suspend fun markSynced(ids: List<String>)
+    @Query("UPDATE transactions SET synced = 1 WHERE id = :id AND updatedAtEpochMs = :updatedAt")
+    suspend fun markSyncedIfUnchanged(id: String, updatedAt: Long)
 
     @Query("UPDATE transactions SET deleted = 1, updatedAtEpochMs = :updatedAt, synced = 0 WHERE id = :id")
     suspend fun softDelete(id: String, updatedAt: Long)

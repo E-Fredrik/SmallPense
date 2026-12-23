@@ -1,6 +1,7 @@
 package com.cukupsampaigajian.data.repository
 
 import com.cukupsampaigajian.data.dto.TransactionDto
+import com.cukupsampaigajian.data.dto.TransactionUpsertDto
 import com.cukupsampaigajian.data.local.TransactionDao
 import com.cukupsampaigajian.data.local.TransactionEntity
 import com.cukupsampaigajian.data.remote.TransactionRemoteDataSource
@@ -47,9 +48,10 @@ private class FakeTransactionDao : TransactionDao {
         rows.value = rows.value.filter { it.id !in incoming } + items
     }
 
-    override suspend fun markSynced(ids: List<String>) {
-        val idSet = ids.toSet()
-        rows.value = rows.value.map { if (it.id in idSet) it.copy(synced = true) else it }
+    override suspend fun markSyncedIfUnchanged(id: String, updatedAt: Long) {
+        rows.value = rows.value.map {
+            if (it.id == id && it.updatedAtEpochMs == updatedAt) it.copy(synced = true) else it
+        }
     }
 
     override suspend fun softDelete(id: String, updatedAt: Long) {
@@ -63,16 +65,30 @@ private class FakeTransactionDao : TransactionDao {
 
 private class FakeTransactionRemoteDataSource(
     var userId: String? = "user-1",
-    var failNext: Boolean = false
+    var failNext: Boolean = false,
+    var onUpsert: (suspend (List<TransactionUpsertDto>) -> Unit)? = null
 ) : TransactionRemoteDataSource {
     val remoteRows = linkedMapOf<String, TransactionDto>()
 
     override suspend fun currentUserId(): String? = userId
 
-    override suspend fun upsertTransactions(dtos: List<TransactionDto>) {
+    override suspend fun upsertTransactions(dtos: List<TransactionUpsertDto>) {
         if (failNext) throw IllegalStateException("network offline")
+        onUpsert?.invoke(dtos)
         for (dto in dtos) {
-            remoteRows[dto.id] = dto
+            val existingCreatedAt = remoteRows[dto.id]?.createdAt ?: dto.updatedAt
+            remoteRows[dto.id] = TransactionDto(
+                id = dto.id,
+                userId = dto.userId,
+                amount = dto.amount,
+                categoryId = dto.categoryId,
+                merchant = dto.merchant,
+                source = dto.source,
+                occurredOn = dto.occurredOn,
+                createdAt = existingCreatedAt,
+                updatedAt = dto.updatedAt,
+                deleted = dto.deleted
+            )
         }
     }
 
@@ -259,5 +275,24 @@ class TransactionRepositoryTest {
         assertNotNull(failed.error)
         assertEquals("network offline", engine.status.value.lastError)
         assertFalse(dao.getById(local.id)!!.synced)
+    }
+
+    @Test
+    fun syncNowKeepsRowUnsyncedWhenEditedDuringPush() = runBlocking {
+        val remote = FakeTransactionRemoteDataSource()
+        val engine = TransactionSyncEngine(dao, remote)
+        val local = repo.add(15_000L, "makan", "Nasi Goreng", TransactionSource.MANUAL, day)
+        remote.onUpsert = {
+            clock = 5_000L
+            repo.update(local.copy(amount = 22_000L, merchant = "Nasi Goreng Spesial"))
+        }
+
+        val result = engine.syncNow()
+
+        assertNull(result.error)
+        val stored = dao.getById(local.id)!!
+        assertEquals(22_000L, stored.amount)
+        assertEquals(5_000L, stored.updatedAtEpochMs)
+        assertFalse(stored.synced)
     }
 }
