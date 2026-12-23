@@ -1,17 +1,26 @@
 package com.cukupsampaigajian.data.repository
 
+import com.cukupsampaigajian.data.dto.TransactionDto
+import com.cukupsampaigajian.data.dto.TransactionUpsertDto
 import com.cukupsampaigajian.data.local.TransactionDao
 import com.cukupsampaigajian.data.local.TransactionEntity
+import com.cukupsampaigajian.data.remote.TransactionRemoteDataSource
+import com.cukupsampaigajian.data.remote.TransactionSyncEngine
 import com.cukupsampaigajian.enum.TransactionSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 import java.time.LocalDate
 
 private class FakeTransactionDao : TransactionDao {
@@ -28,8 +37,23 @@ private class FakeTransactionDao : TransactionDao {
 
     override suspend fun getById(id: String): TransactionEntity? = rows.value.firstOrNull { it.id == id }
 
+    override suspend fun getAll(): List<TransactionEntity> = rows.value
+
+    override suspend fun getUnsynced(): List<TransactionEntity> = rows.value.filter { !it.synced }
+
     override suspend fun upsert(item: TransactionEntity) {
         rows.value = rows.value.filter { it.id != item.id } + item
+    }
+
+    override suspend fun upsertAll(items: List<TransactionEntity>) {
+        val incoming = items.associateBy { it.id }
+        rows.value = rows.value.filter { it.id !in incoming } + items
+    }
+
+    override suspend fun markSyncedIfUnchanged(id: String, updatedAt: Long) {
+        rows.value = rows.value.map {
+            if (it.id == id && it.updatedAtEpochMs == updatedAt) it.copy(synced = true) else it
+        }
     }
 
     override suspend fun softDelete(id: String, updatedAt: Long) {
@@ -38,6 +62,41 @@ private class FakeTransactionDao : TransactionDao {
 
     override suspend fun restore(id: String, updatedAt: Long) {
         rows.value = rows.value.map { if (it.id == id) it.copy(deleted = false, updatedAtEpochMs = updatedAt, synced = false) else it }
+    }
+}
+
+private class FakeTransactionRemoteDataSource(
+    var userId: String? = "user-1",
+    var failNext: Boolean = false,
+    var onUpsert: (suspend (List<TransactionUpsertDto>) -> Unit)? = null
+) : TransactionRemoteDataSource {
+    val remoteRows = linkedMapOf<String, TransactionDto>()
+
+    override suspend fun currentUserId(): String? = userId
+
+    override suspend fun upsertTransactions(dtos: List<TransactionUpsertDto>) {
+        if (failNext) throw IllegalStateException("network offline")
+        onUpsert?.invoke(dtos)
+        for (dto in dtos) {
+            val existingCreatedAt = remoteRows[dto.id]?.createdAt ?: dto.updatedAt
+            remoteRows[dto.id] = TransactionDto(
+                id = dto.id,
+                userId = dto.userId,
+                amount = dto.amount,
+                categoryId = dto.categoryId,
+                merchant = dto.merchant,
+                source = dto.source,
+                occurredOn = dto.occurredOn,
+                createdAt = existingCreatedAt,
+                updatedAt = dto.updatedAt,
+                deleted = dto.deleted
+            )
+        }
+    }
+
+    override suspend fun fetchTransactions(userId: String): List<TransactionDto> {
+        if (failNext) throw IllegalStateException("network offline")
+        return remoteRows.values.filter { it.userId == userId }
     }
 }
 
@@ -120,5 +179,159 @@ class TransactionRepositoryTest {
         clock = 3_000L
         repo.add(1_000L, "a", "new day late", TransactionSource.MANUAL, LocalDate.of(2026, 12, 20))
         assertEquals(listOf("new day late", "new day early", "old day"), repo.observeAll().first().map { it.merchant })
+    }
+
+    @Test
+    fun syncNowPushesUnsyncedAndPullsRemoteRows() = runBlocking {
+        val remote = FakeTransactionRemoteDataSource()
+        val engine = TransactionSyncEngine(dao, remote, nowMillis = { 9_000L })
+        val local = repo.add(25_000L, "makan", "Warung", TransactionSource.MANUAL, day)
+        remote.remoteRows["remote-1"] = TransactionDto(
+            id = "remote-1",
+            userId = "user-1",
+            amount = 15_000L,
+            categoryId = "jajan",
+            merchant = "Kopi",
+            source = "telegram",
+            occurredOn = "2026-12-23",
+            createdAt = Instant.ofEpochMilli(2_000L).toString(),
+            updatedAt = Instant.ofEpochMilli(2_000L).toString(),
+            deleted = false
+        )
+
+        val result = engine.syncNow()
+
+        assertNull(result.error)
+        assertEquals(1, result.pushedCount)
+        assertEquals(1, result.pulledCount)
+        assertTrue(dao.getById(local.id)!!.synced)
+        assertEquals("Kopi", dao.getById("remote-1")!!.merchant)
+        assertTrue(dao.getById("remote-1")!!.synced)
+        assertEquals(25_000L, remote.remoteRows[local.id]!!.amount)
+        assertEquals(9_000L, engine.status.value.lastSyncedAtEpochMs)
+    }
+
+    @Test
+    fun syncNowAppliesLastWriteWinsOnConflict() = runBlocking {
+        val remote = FakeTransactionRemoteDataSource()
+        val engine = TransactionSyncEngine(dao, remote, nowMillis = { 10_000L })
+
+        dao.upsert(
+            TransactionEntity("tx-remote-wins", 10_000L, "makan", "Old Local", "manual", "2026-12-23", 1_000L, false, false)
+        )
+        remote.remoteRows["tx-remote-wins"] = TransactionDto(
+            id = "tx-remote-wins",
+            userId = "user-1",
+            amount = 20_000L,
+            categoryId = "makan",
+            merchant = "Newer Remote",
+            source = "telegram",
+            occurredOn = "2026-12-23",
+            createdAt = Instant.ofEpochMilli(1_000L).toString(),
+            updatedAt = Instant.ofEpochMilli(5_000L).toString(),
+            deleted = false
+        )
+
+        dao.upsert(
+            TransactionEntity("tx-local-wins", 30_000L, "jajan", "Newer Local", "manual", "2026-12-23", 6_000L, false, false)
+        )
+        remote.remoteRows["tx-local-wins"] = TransactionDto(
+            id = "tx-local-wins",
+            userId = "user-1",
+            amount = 12_000L,
+            categoryId = "jajan",
+            merchant = "Older Remote",
+            source = "manual",
+            occurredOn = "2026-12-23",
+            createdAt = Instant.ofEpochMilli(1_000L).toString(),
+            updatedAt = Instant.ofEpochMilli(2_000L).toString(),
+            deleted = false
+        )
+
+        val result = engine.syncNow()
+
+        assertNull(result.error)
+        assertEquals(1, result.pulledCount)
+        assertEquals(1, result.pushedCount)
+        assertEquals("Newer Remote", dao.getById("tx-remote-wins")!!.merchant)
+        assertEquals(20_000L, dao.getById("tx-remote-wins")!!.amount)
+        assertTrue(dao.getById("tx-remote-wins")!!.synced)
+        assertEquals("Newer Local", remote.remoteRows["tx-local-wins"]!!.merchant)
+        assertEquals(30_000L, remote.remoteRows["tx-local-wins"]!!.amount)
+        assertTrue(dao.getById("tx-local-wins")!!.synced)
+    }
+
+    @Test
+    fun syncNowSkipsWhenSignedOutAndKeepsUnsyncedOnFailure() = runBlocking {
+        val remote = FakeTransactionRemoteDataSource(userId = null)
+        val engine = TransactionSyncEngine(dao, remote)
+        val local = repo.add(18_000L, "makan", "Bakso", TransactionSource.MANUAL, day)
+
+        val skipped = engine.syncNow()
+        assertTrue(skipped.skippedSignedOut)
+        assertFalse(dao.getById(local.id)!!.synced)
+
+        remote.userId = "user-1"
+        remote.failNext = true
+        val failed = engine.syncNow()
+        assertNotNull(failed.error)
+        assertEquals("network offline", engine.status.value.lastError)
+        assertFalse(dao.getById(local.id)!!.synced)
+    }
+
+    @Test
+    fun syncNowKeepsRowUnsyncedWhenEditedDuringPush() = runBlocking {
+        val remote = FakeTransactionRemoteDataSource()
+        val engine = TransactionSyncEngine(dao, remote)
+        val local = repo.add(15_000L, "makan", "Nasi Goreng", TransactionSource.MANUAL, day)
+        remote.onUpsert = {
+            clock = 5_000L
+            repo.update(local.copy(amount = 22_000L, merchant = "Nasi Goreng Spesial"))
+        }
+
+        val result = engine.syncNow()
+
+        assertNull(result.error)
+        val stored = dao.getById(local.id)!!
+        assertEquals(22_000L, stored.amount)
+        assertEquals(5_000L, stored.updatedAtEpochMs)
+        assertFalse(stored.synced)
+    }
+
+    @Test
+    fun restoreSyncsDeletedFalseAndRemainsActiveOnSubsequentSync() = runBlocking {
+        val remote = FakeTransactionRemoteDataSource()
+        val engine = TransactionSyncEngine(dao, remote)
+        val local = repo.add(20_000L, "makan", "Mie Ayam", TransactionSource.MANUAL, day)
+
+        val encoded = Json.encodeToString(
+            TransactionUpsertDto(
+                id = local.id,
+                userId = "user-1",
+                amount = 20_000L,
+                categoryId = "makan",
+                merchant = "Mie Ayam",
+                source = "manual",
+                occurredOn = "2026-12-21",
+                updatedAt = Instant.ofEpochMilli(1_000L).toString(),
+                deleted = false
+            )
+        )
+        assertTrue(encoded.contains("\"deleted\":false"))
+
+        clock = 2_000L
+        repo.softDelete(local.id)
+        engine.syncNow()
+        assertTrue(remote.remoteRows[local.id]!!.deleted)
+
+        clock = 3_000L
+        repo.restore(local.id)
+        engine.syncNow()
+        assertFalse(remote.remoteRows[local.id]!!.deleted)
+
+        engine.syncNow()
+        assertEquals(listOf(local.id), repo.observeAll().first().map { it.id })
+        assertFalse(dao.getById(local.id)!!.deleted)
+        assertTrue(dao.getById(local.id)!!.synced)
     }
 }

@@ -27,6 +27,19 @@ data class TransactionDto(
 )
 
 @Serializable
+data class TransactionUpsertDto(
+    val id: String,
+    @SerialName("user_id") val userId: String,
+    val amount: Long,
+    @SerialName("category_id") val categoryId: String,
+    val merchant: String,
+    val source: String,
+    @SerialName("occurred_on") val occurredOn: String,
+    @SerialName("updated_at") val updatedAt: String,
+    val deleted: Boolean
+)
+
+@Serializable
 data class SavingsGoalDto(
     val id: String,
     @SerialName("user_id") val userId: String,
