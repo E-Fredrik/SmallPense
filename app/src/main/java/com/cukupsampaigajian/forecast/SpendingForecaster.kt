@@ -18,12 +18,15 @@ data class ForecastResult(
     val intercept: Double,
     val slopeDay: Double,
     val slopeWeekend: Double,
+    val slopePrevDaySpend: Double,
     val projectedSpendByPaydayRupiah: Long,
     val runOutDayIndex: Int?,
     val rSquared: Double
 )
 
-class SpendingForecaster {
+class SpendingForecaster(
+    private val ridgeAlpha: Double = 1.0
+) {
 
     fun fitAndProject(
         history: List<DailySpendPoint>,
@@ -36,38 +39,36 @@ class SpendingForecaster {
         require(startingVariableBudgetRupiah >= 0L) { "startingVariableBudgetRupiah must be non-negative" }
 
         val sorted = history.sortedBy { it.dayIndex }
-        val cumulative = LongArray(sorted.size)
-        var running = 0L
-        for (i in sorted.indices) {
-            running += sorted[i].dailyVariableSpendRupiah
-            cumulative[i] = running
-        }
+        val beta = fitRidge(sorted)
+        val rSquared = computeRSquared(sorted, beta)
 
-        val beta = fitOls(sorted, cumulative)
-        val intercept = beta[0]
-        val slopeDay = beta[1]
-        val slopeWeekend = beta[2]
-
-        val rSquared = computeRSquared(sorted, cumulative, beta)
-
+        var cumulativeProjected = 0L
         var runOutDay: Int? = null
-        var projectedByPayday = 0L
+        var prevDaySpend = 0.0
+
+        val historyByDay = sorted.associateBy { it.dayIndex }
+
         for (day in 0 until totalCycleDays) {
-            val isWeekend = day in weekendDayIndices
-            val predicted = predictCumulative(beta, day, isWeekend).roundToLong().coerceAtLeast(0L)
-            if (runOutDay == null && predicted > startingVariableBudgetRupiah) {
-                runOutDay = day
+            val actual = historyByDay[day]
+            val dailySpend = if (actual != null) {
+                actual.dailyVariableSpendRupiah
+            } else {
+                val isWeekend = day in weekendDayIndices
+                predictDaily(beta, day, isWeekend, prevDaySpend).roundToLong().coerceAtLeast(0L)
             }
-            if (day == totalCycleDays - 1) {
-                projectedByPayday = predicted
+            cumulativeProjected += dailySpend
+            prevDaySpend = dailySpend.toDouble()
+            if (runOutDay == null && cumulativeProjected > startingVariableBudgetRupiah) {
+                runOutDay = day
             }
         }
 
         return ForecastResult(
-            intercept = intercept,
-            slopeDay = slopeDay,
-            slopeWeekend = slopeWeekend,
-            projectedSpendByPaydayRupiah = projectedByPayday,
+            intercept = beta[0],
+            slopeDay = beta[1],
+            slopeWeekend = beta[2],
+            slopePrevDaySpend = beta[3],
+            projectedSpendByPaydayRupiah = cumulativeProjected,
             runOutDayIndex = runOutDay,
             rSquared = rSquared
         )
@@ -83,52 +84,58 @@ class SpendingForecaster {
         val sorted = history.sortedBy { it.dayIndex }
         val splitIndex = (sorted.size * trainFraction).toInt().coerceIn(1, sorted.size - 1)
 
-        val cumulative = LongArray(sorted.size)
-        var running = 0L
-        for (i in sorted.indices) {
-            running += sorted[i].dailyVariableSpendRupiah
-            cumulative[i] = running
-        }
-
         val trainPoints = sorted.subList(0, splitIndex)
-        val trainTargets = cumulative.sliceArray(0 until splitIndex)
-        val beta = fitOls(trainPoints, trainTargets)
+        val beta = fitRidge(trainPoints)
 
         var errorSum = 0.0
         val testCount = sorted.size - splitIndex
+        var prevSpend = sorted[splitIndex - 1].dailyVariableSpendRupiah.toDouble()
         for (i in splitIndex until sorted.size) {
-            val predicted = predictCumulative(beta, sorted[i].dayIndex, sorted[i].isWeekend)
-            errorSum += abs(predicted - cumulative[i].toDouble())
+            val predicted = predictDaily(beta, sorted[i].dayIndex, sorted[i].isWeekend, prevSpend)
+                .coerceAtLeast(0.0)
+            errorSum += abs(predicted - sorted[i].dailyVariableSpendRupiah.toDouble())
+            prevSpend = sorted[i].dailyVariableSpendRupiah.toDouble()
         }
         return errorSum / testCount
     }
 
-    private fun predictCumulative(beta: DoubleArray, dayIndex: Int, isWeekend: Boolean): Double {
+    private fun predictDaily(
+        beta: DoubleArray,
+        dayIndex: Int,
+        isWeekend: Boolean,
+        prevDaySpend: Double
+    ): Double {
         val weekendVal = if (isWeekend) 1.0 else 0.0
-        return beta[0] + beta[1] * dayIndex.toDouble() + beta[2] * weekendVal
+        return beta[0] +
+            beta[1] * dayIndex.toDouble() +
+            beta[2] * weekendVal +
+            beta[3] * prevDaySpend
     }
 
-    private fun fitOls(points: List<DailySpendPoint>, targets: LongArray): DoubleArray {
-        val xtx = Array(3) { DoubleArray(3) }
-        val xty = DoubleArray(3)
+    private fun fitRidge(points: List<DailySpendPoint>): DoubleArray {
+        val xtx = Array(4) { DoubleArray(4) }
+        val xty = DoubleArray(4)
 
         for (i in points.indices) {
-            val x0 = 1.0
-            val x1 = points[i].dayIndex.toDouble()
-            val x2 = if (points[i].isWeekend) 1.0 else 0.0
-            val row = doubleArrayOf(x0, x1, x2)
-            val y = targets[i].toDouble()
+            val prevSpend = if (i > 0) points[i - 1].dailyVariableSpendRupiah.toDouble() else 0.0
+            val row = doubleArrayOf(
+                1.0,
+                points[i].dayIndex.toDouble(),
+                if (points[i].isWeekend) 1.0 else 0.0,
+                prevSpend
+            )
+            val y = points[i].dailyVariableSpendRupiah.toDouble()
 
-            for (r in 0..2) {
+            for (r in 0..3) {
                 xty[r] += row[r] * y
-                for (c in 0..2) {
+                for (c in 0..3) {
                     xtx[r][c] += row[r] * row[c]
                 }
             }
         }
 
-        for (d in 0..2) {
-            xtx[d][d] += 1e-6
+        for (d in 1..3) {
+            xtx[d][d] += ridgeAlpha
         }
 
         return solveLinearSystem(xtx, xty)
@@ -167,18 +174,15 @@ class SpendingForecaster {
         return DoubleArray(n) { r -> aug[r][n] }
     }
 
-    private fun computeRSquared(
-        points: List<DailySpendPoint>,
-        targets: LongArray,
-        beta: DoubleArray
-    ): Double {
+    private fun computeRSquared(points: List<DailySpendPoint>, beta: DoubleArray): Double {
         if (points.size < 2) return 1.0
-        val mean = targets.average()
+        val mean = points.map { it.dailyVariableSpendRupiah.toDouble() }.average()
         var ssTot = 0.0
         var ssRes = 0.0
         for (i in points.indices) {
-            val y = targets[i].toDouble()
-            val yHat = predictCumulative(beta, points[i].dayIndex, points[i].isWeekend)
+            val prevSpend = if (i > 0) points[i - 1].dailyVariableSpendRupiah.toDouble() else 0.0
+            val y = points[i].dailyVariableSpendRupiah.toDouble()
+            val yHat = predictDaily(beta, points[i].dayIndex, points[i].isWeekend, prevSpend)
             ssTot += (y - mean) * (y - mean)
             ssRes += (y - yHat) * (y - yHat)
         }
