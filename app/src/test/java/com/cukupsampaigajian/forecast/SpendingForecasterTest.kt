@@ -77,7 +77,7 @@ class SpendingForecasterTest {
     }
 
     @Test
-    fun coldStartBlendsWithUserEstimateAndExposesStillLearningFlag() {
+    fun underFiveDaysUsesUserEstimateOnly() {
         val history = (0 until 3).map { day ->
             DailySpendPoint(dayIndex = day, isWeekend = false, dailyVariableSpendRupiah = 70_000L)
         }
@@ -89,13 +89,49 @@ class SpendingForecasterTest {
             userDailyEstimateRupiah = 30_000L
         )
 
-        assertTrue(result.isStillLearning)
-        assertEquals(3.0 / 7.0, result.regressionWeight, 1e-6)
-        assertTrue(result.projectedSpendByPaydayRupiah in 400_000L..600_000L)
+        assertTrue(result.lowConfidence)
+        assertEquals(0.0, result.regressionWeight, 1e-6)
+        assertEquals(210_000L + 7 * 30_000L, result.projectedSpendByPaydayRupiah)
     }
 
     @Test
-    fun sevenOrMoreDaysDisablesStillLearningFlag() {
+    fun fiveToSixDaysBlendsWithUserEstimate() {
+        val history = (0 until 5).map { day ->
+            DailySpendPoint(dayIndex = day, isWeekend = false, dailyVariableSpendRupiah = 70_000L)
+        }
+
+        val result = forecaster.fitAndProject(
+            history = history,
+            totalCycleDays = 10,
+            startingVariableBudgetRupiah = 1_000_000L,
+            userDailyEstimateRupiah = 30_000L
+        )
+
+        assertTrue(result.lowConfidence)
+        assertEquals(5.0 / 7.0, result.regressionWeight, 1e-6)
+        assertTrue(result.projectedSpendByPaydayRupiah in 500_000L..700_000L)
+    }
+
+    @Test
+    fun nullEstimateUsesPureRegressionEvenUnderSevenDays() {
+        val history = (0 until 3).map { day ->
+            DailySpendPoint(dayIndex = day, isWeekend = false, dailyVariableSpendRupiah = 50_000L)
+        }
+
+        val result = forecaster.fitAndProject(
+            history = history,
+            totalCycleDays = 10,
+            startingVariableBudgetRupiah = 1_000_000L,
+            userDailyEstimateRupiah = null
+        )
+
+        assertTrue(result.lowConfidence)
+        assertEquals(1.0, result.regressionWeight, 1e-6)
+        assertTrue(result.projectedSpendByPaydayRupiah >= 450_000L)
+    }
+
+    @Test
+    fun sevenOrMoreDaysDisablesLowConfidenceFlag() {
         val history = (0 until 7).map { day ->
             DailySpendPoint(dayIndex = day, isWeekend = false, dailyVariableSpendRupiah = 40_000L)
         }
@@ -107,7 +143,7 @@ class SpendingForecasterTest {
             userDailyEstimateRupiah = 20_000L
         )
 
-        assertEquals(false, result.isStillLearning)
+        assertEquals(false, result.lowConfidence)
         assertEquals(1.0, result.regressionWeight, 1e-6)
     }
 }

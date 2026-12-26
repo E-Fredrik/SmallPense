@@ -22,7 +22,7 @@ data class ForecastResult(
     val projectedSpendByPaydayRupiah: Long,
     val runOutDayIndex: Int?,
     val rSquared: Double,
-    val isStillLearning: Boolean = false,
+    val lowConfidence: Boolean = false,
     val regressionWeight: Double = 1.0
 )
 
@@ -35,34 +35,42 @@ class SpendingForecaster(
         totalCycleDays: Int,
         startingVariableBudgetRupiah: Long,
         weekendDayIndices: Set<Int> = emptySet(),
-        userDailyEstimateRupiah: Long = 0L
+        userDailyEstimateRupiah: Long? = null
     ): ForecastResult {
         require(totalCycleDays >= 1) { "totalCycleDays must be at least 1" }
         require(startingVariableBudgetRupiah >= 0L) { "startingVariableBudgetRupiah must be non-negative" }
-        require(userDailyEstimateRupiah >= 0L) { "userDailyEstimateRupiah must be non-negative" }
+        if (userDailyEstimateRupiah != null) {
+            require(userDailyEstimateRupiah >= 0L) { "userDailyEstimateRupiah must be non-negative" }
+        }
 
         val n = history.distinctBy { it.dayIndex }.size
-        val w = (n / 7.0).coerceIn(0.0, 1.0)
-        val isStillLearning = n < 7
+        val lowConfidence = n < 7
+        val w = when {
+            userDailyEstimateRupiah == null -> 1.0
+            n < 5 -> 0.0
+            n < 7 -> (n / 7.0).coerceIn(0.0, 1.0)
+            else -> 1.0
+        }
 
         if (history.isEmpty()) {
+            val estimate = userDailyEstimateRupiah ?: 0L
             var cumulative = 0L
             var runOutDay: Int? = null
             for (day in 0 until totalCycleDays) {
-                cumulative += userDailyEstimateRupiah
+                cumulative += estimate
                 if (runOutDay == null && cumulative > startingVariableBudgetRupiah) {
                     runOutDay = day
                 }
             }
             return ForecastResult(
-                intercept = userDailyEstimateRupiah.toDouble(),
+                intercept = estimate.toDouble(),
                 slopeDay = 0.0,
                 slopeWeekend = 0.0,
                 slopePrevDaySpend = 0.0,
                 projectedSpendByPaydayRupiah = cumulative,
                 runOutDayIndex = runOutDay,
                 rSquared = 1.0,
-                isStillLearning = true,
+                lowConfidence = true,
                 regressionWeight = 0.0
             )
         }
@@ -84,7 +92,11 @@ class SpendingForecaster(
             } else {
                 val isWeekend = day in weekendDayIndices
                 val regDaily = predictDaily(beta, day, isWeekend, prevDaySpend).coerceAtLeast(0.0)
-                val blended = w * regDaily + (1.0 - w) * userDailyEstimateRupiah.toDouble()
+                val blended = if (userDailyEstimateRupiah == null) {
+                    regDaily
+                } else {
+                    w * regDaily + (1.0 - w) * userDailyEstimateRupiah.toDouble()
+                }
                 blended.roundToLong().coerceAtLeast(0L)
             }
             cumulativeProjected += dailySpend
@@ -102,7 +114,7 @@ class SpendingForecaster(
             projectedSpendByPaydayRupiah = cumulativeProjected,
             runOutDayIndex = runOutDay,
             rSquared = rSquared,
-            isStillLearning = isStillLearning,
+            lowConfidence = lowConfidence,
             regressionWeight = w
         )
     }
