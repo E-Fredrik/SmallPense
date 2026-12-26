@@ -75,4 +75,39 @@ class SpendingForecasterTest {
 
         assertEquals(0.0, mae, 500.0)
     }
+
+    @Test
+    fun coldStartBlendsWithUserEstimateAndExposesStillLearningFlag() {
+        val history = (0 until 3).map { day ->
+            DailySpendPoint(dayIndex = day, isWeekend = false, dailyVariableSpendRupiah = 70_000L)
+        }
+
+        val result = forecaster.fitAndProject(
+            history = history,
+            totalCycleDays = 10,
+            startingVariableBudgetRupiah = 1_000_000L,
+            userDailyEstimateRupiah = 30_000L
+        )
+
+        assertTrue(result.isStillLearning)
+        assertEquals(3.0 / 7.0, result.regressionWeight, 1e-6)
+        assertTrue(result.projectedSpendByPaydayRupiah in 400_000L..600_000L)
+    }
+
+    @Test
+    fun sevenOrMoreDaysDisablesStillLearningFlag() {
+        val history = (0 until 7).map { day ->
+            DailySpendPoint(dayIndex = day, isWeekend = false, dailyVariableSpendRupiah = 40_000L)
+        }
+
+        val result = forecaster.fitAndProject(
+            history = history,
+            totalCycleDays = 10,
+            startingVariableBudgetRupiah = 1_000_000L,
+            userDailyEstimateRupiah = 20_000L
+        )
+
+        assertEquals(false, result.isStillLearning)
+        assertEquals(1.0, result.regressionWeight, 1e-6)
+    }
 }
