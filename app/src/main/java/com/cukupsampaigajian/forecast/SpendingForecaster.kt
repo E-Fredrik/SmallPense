@@ -21,7 +21,9 @@ data class ForecastResult(
     val slopePrevDaySpend: Double,
     val projectedSpendByPaydayRupiah: Long,
     val runOutDayIndex: Int?,
-    val rSquared: Double
+    val rSquared: Double,
+    val lowConfidence: Boolean = false,
+    val regressionWeight: Double = 1.0
 )
 
 class SpendingForecaster(
@@ -32,13 +34,48 @@ class SpendingForecaster(
         history: List<DailySpendPoint>,
         totalCycleDays: Int,
         startingVariableBudgetRupiah: Long,
-        weekendDayIndices: Set<Int> = emptySet()
+        weekendDayIndices: Set<Int> = emptySet(),
+        userDailyEstimateRupiah: Long? = null
     ): ForecastResult {
-        require(history.isNotEmpty()) { "history must not be empty" }
         require(totalCycleDays >= 1) { "totalCycleDays must be at least 1" }
         require(startingVariableBudgetRupiah >= 0L) { "startingVariableBudgetRupiah must be non-negative" }
+        if (userDailyEstimateRupiah != null) {
+            require(userDailyEstimateRupiah >= 0L) { "userDailyEstimateRupiah must be non-negative" }
+        }
 
-        val sorted = history.sortedBy { it.dayIndex }
+        val n = history.distinctBy { it.dayIndex }.size
+        val lowConfidence = n < 7
+        val w = when {
+            userDailyEstimateRupiah == null -> 1.0
+            n < 5 -> 0.0
+            n < 7 -> (n / 7.0).coerceIn(0.0, 1.0)
+            else -> 1.0
+        }
+
+        if (history.isEmpty()) {
+            val estimate = userDailyEstimateRupiah ?: 0L
+            var cumulative = 0L
+            var runOutDay: Int? = null
+            for (day in 0 until totalCycleDays) {
+                cumulative += estimate
+                if (runOutDay == null && cumulative > startingVariableBudgetRupiah) {
+                    runOutDay = day
+                }
+            }
+            return ForecastResult(
+                intercept = estimate.toDouble(),
+                slopeDay = 0.0,
+                slopeWeekend = 0.0,
+                slopePrevDaySpend = 0.0,
+                projectedSpendByPaydayRupiah = cumulative,
+                runOutDayIndex = runOutDay,
+                rSquared = 1.0,
+                lowConfidence = true,
+                regressionWeight = 0.0
+            )
+        }
+
+        val sorted = imputeGaps(history.sortedBy { it.dayIndex }, weekendDayIndices)
         val beta = fitRidge(sorted)
         val rSquared = computeRSquared(sorted, beta)
 
@@ -54,7 +91,13 @@ class SpendingForecaster(
                 actual.dailyVariableSpendRupiah
             } else {
                 val isWeekend = day in weekendDayIndices
-                predictDaily(beta, day, isWeekend, prevDaySpend).roundToLong().coerceAtLeast(0L)
+                val regDaily = predictDaily(beta, day, isWeekend, prevDaySpend).coerceAtLeast(0.0)
+                val blended = if (userDailyEstimateRupiah == null) {
+                    regDaily
+                } else {
+                    w * regDaily + (1.0 - w) * userDailyEstimateRupiah.toDouble()
+                }
+                blended.roundToLong().coerceAtLeast(0L)
             }
             cumulativeProjected += dailySpend
             prevDaySpend = dailySpend.toDouble()
@@ -70,8 +113,32 @@ class SpendingForecaster(
             slopePrevDaySpend = beta[3],
             projectedSpendByPaydayRupiah = cumulativeProjected,
             runOutDayIndex = runOutDay,
-            rSquared = rSquared
+            rSquared = rSquared,
+            lowConfidence = lowConfidence,
+            regressionWeight = w
         )
+    }
+
+    private fun imputeGaps(
+        sorted: List<DailySpendPoint>,
+        weekendDayIndices: Set<Int>
+    ): List<DailySpendPoint> {
+        if (sorted.size <= 1) return sorted
+        val byDay = sorted.associateBy { it.dayIndex }
+        val minDay = sorted.first().dayIndex
+        val maxDay = sorted.last().dayIndex
+        val result = mutableListOf<DailySpendPoint>()
+        for (day in minDay..maxDay) {
+            val existing = byDay[day]
+            if (existing != null) {
+                result.add(existing)
+            } else {
+                val trailing = result.takeLast(3)
+                val avg = if (trailing.isEmpty()) 0L else trailing.map { it.dailyVariableSpendRupiah }.average().roundToLong()
+                result.add(DailySpendPoint(dayIndex = day, isWeekend = day in weekendDayIndices, dailyVariableSpendRupiah = avg))
+            }
+        }
+        return result
     }
 
     fun timeSplitMae(
