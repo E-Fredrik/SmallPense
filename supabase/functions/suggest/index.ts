@@ -18,9 +18,41 @@ interface SuggestionItem {
 }
 
 const MAX_CUTS = 20;
+const AUTH_TIMEOUT_MS = 3000;
 const LLM_TIMEOUT_MS = 8000;
 const DEFAULT_API_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 const DEFAULT_MODEL = "gemini-flash-latest";
+
+async function hasAuthenticatedUser(req: Request): Promise<boolean> {
+  const authHeader = req.headers.get("Authorization") ?? "";
+  if (!authHeader.startsWith("Bearer ")) return false;
+  const token = authHeader.slice(7).trim();
+  if (!token) return false;
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !supabaseKey) return false;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/auth/v1/user`, {
+      method: "GET",
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        apikey: supabaseKey,
+      },
+    });
+    if (!res.ok) return false;
+    const user = (await res.json()) as { id?: unknown };
+    return typeof user?.id === "string" && user.id.length > 0;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -97,6 +129,11 @@ serve(async (req) => {
 
   if (cuts.length === 0) {
     return jsonResponse({ suggestions: [], source: "fallback" });
+  }
+
+  const isAuthenticated = await hasAuthenticatedUser(req);
+  if (!isAuthenticated) {
+    return jsonResponse({ suggestions: buildFallback(cuts, city), source: "fallback" });
   }
 
   const apiKey = Deno.env.get("LLM_API_KEY");
