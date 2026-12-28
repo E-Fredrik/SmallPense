@@ -26,6 +26,7 @@ Features are added one pull request at a time, each from its own `feat/<feature-
 | Supabase project config and email/password sign in with local fallback (L01) | `supabase/`, `data/remote/`, `data/local/`, `data/repository/` | Unit tests, assembleDebug and lintDebug passed |
 | Transactions schema, RLS policies and table DTOs (L02) | `supabase/migrations/`, `data/dto/`, `data/repository/AuthProfileRepository.kt` | Unit tests, assembleDebug and lintDebug passed; verified on live Supabase |
 | Two-way Supabase sync with last-write-wins, background sync and manual refresh (L04) | `data/remote/TransactionSyncEngine.kt`, `data/local/AppDaos.kt` | Unit tests, assembleDebug and lintDebug passed |
+| Gen AI suggestion edge function and remote client with timeout/fallback (L05) | `supabase/functions/suggest/`, `data/dto/SuggestDtos.kt`, `data/remote/SuggestionService.kt` | Edge function deployed; assembleDebug, unit tests and lintDebug passed |
 
 ## Setup
 
