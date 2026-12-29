@@ -163,10 +163,11 @@ serve(async (req) => {
   const chat = message?.chat as Record<string, unknown> | undefined;
   const from = message?.from as Record<string, unknown> | undefined;
   const chatId = typeof chat?.id === "number" ? chat.id : undefined;
+  const chatType = typeof chat?.type === "string" ? chat.type : "";
   const username = typeof from?.username === "string" ? from.username : null;
   const text = typeof message?.text === "string" ? message.text.trim() : "";
 
-  if (!chatId || !text) {
+  if (!chatId || !text || chatType !== "private") {
     return jsonResponse({ ok: true });
   }
 
