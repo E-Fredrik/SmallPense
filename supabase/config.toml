@@ -15,3 +15,6 @@ major_version = 15
 enabled = true
 site_url = "http://localhost:3000"
 enable_signup = true
+
+[functions.telegram]
+verify_jwt = false
