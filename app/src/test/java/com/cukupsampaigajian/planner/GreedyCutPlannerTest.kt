@@ -10,7 +10,7 @@ class GreedyCutPlannerTest {
     private val planner = GreedyCutPlanner()
 
     @Test
-    fun neverTouchesFixedCategoriesOrCutsBelowFloor() {
+    fun neverTouchesFixedCategoriesOrCutsBelowFloorAndRespectsCap() {
         val categories = listOf(
             CategorySpendInput("kost", "Kost", isFixed = true, currentDailyRupiah = 100_000L, dailyFloorRupiah = 0L),
             CategorySpendInput("makan", "Makan", isFixed = false, currentDailyRupiah = 50_000L, dailyFloorRupiah = 20_000L),
@@ -25,10 +25,12 @@ class GreedyCutPlannerTest {
 
         assertTrue(result.cuts.none { it.categoryId == "kost" })
         val hiburanCut = result.cuts.first { it.categoryId == "hiburan" }
-        assertEquals(0L, hiburanCut.targetDailyRupiah)
+        assertEquals(30_000L, hiburanCut.targetDailyRupiah)
+        assertEquals(10_000L, hiburanCut.dailyCutRupiah)
         val makanCut = result.cuts.first { it.categoryId == "makan" }
+        assertEquals(37_500L, makanCut.targetDailyRupiah)
         assertTrue(makanCut.targetDailyRupiah >= 20_000L)
-        assertTrue(result.isFullyCovered)
+        assertFalse(result.isFullyCovered)
     }
 
     @Test
@@ -41,7 +43,8 @@ class GreedyCutPlannerTest {
         val result = planner.planCuts(
             categories = categories,
             shortfallRupiah = 500_000L,
-            remainingDays = 10
+            remainingDays = 10,
+            maxCutPercent = 100
         )
 
         assertEquals("belanja", result.cuts[0].categoryId)
