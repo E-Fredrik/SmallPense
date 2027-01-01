@@ -24,6 +24,7 @@ Features are added one pull request at a time, each from its own `feat/<feature-
 | Regression forecast | `forecast/` | Unit tests added, awaiting Docker check |
 | Cold start blending | `forecast/` | Unit tests added, awaiting Docker check |
 | Greedy cut planner | `planner/` | Unit tests added, awaiting Docker check |
+| Floors, caps and fixed cost exclusion | `planner/` | Unit tests added, awaiting Docker check |
 | Run-out day and shortfall | `forecast/` | Unit tests added, awaiting Docker check |
 | Supabase project config and email/password sign in with local fallback (L01) | `supabase/`, `data/remote/`, `data/local/`, `data/repository/` | Unit tests, assembleDebug and lintDebug passed |
 | Transactions schema, RLS policies and table DTOs (L02) | `supabase/migrations/`, `data/dto/`, `data/repository/AuthProfileRepository.kt` | Unit tests, assembleDebug and lintDebug passed; verified on live Supabase |

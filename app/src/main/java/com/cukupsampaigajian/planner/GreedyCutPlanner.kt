@@ -36,10 +36,12 @@ class GreedyCutPlanner {
     fun planCuts(
         categories: List<CategorySpendInput>,
         shortfallRupiah: Long,
-        remainingDays: Int
+        remainingDays: Int,
+        maxCutPercent: Int = 25
     ): CutPlanResult {
         require(shortfallRupiah >= 0L) { "shortfallRupiah must be non-negative" }
         require(remainingDays >= 1) { "remainingDays must be at least 1" }
+        require(maxCutPercent in 1..100) { "maxCutPercent must be in 1..100" }
 
         if (shortfallRupiah == 0L) {
             return CutPlanResult(
@@ -52,7 +54,7 @@ class GreedyCutPlanner {
 
         val candidates = categories
             .filter { !it.isFixed && it.currentDailyRupiah > it.dailyFloorRupiah }
-            .sortedByDescending { it.currentDailyRupiah - it.dailyFloorRupiah }
+            .sortedByDescending { maxAllowedDailyCut(it, maxCutPercent) }
 
         var remaining = shortfallRupiah
         val cuts = mutableListOf<CategoryCut>()
@@ -61,7 +63,7 @@ class GreedyCutPlanner {
         for (cat in candidates) {
             if (remaining <= 0L) break
 
-            val maxDailyCut = cat.currentDailyRupiah - cat.dailyFloorRupiah
+            val maxDailyCut = maxAllowedDailyCut(cat, maxCutPercent)
             val neededDailyCut = (remaining + remainingDays - 1) / remainingDays
             val actualDailyCut = minOf(maxDailyCut, neededDailyCut)
 
@@ -88,5 +90,11 @@ class GreedyCutPlanner {
             remainingShortfallRupiah = remaining,
             isFullyCovered = remaining == 0L
         )
+    }
+
+    private fun maxAllowedDailyCut(cat: CategorySpendInput, maxCutPercent: Int): Long {
+        val floorSlack = (cat.currentDailyRupiah - cat.dailyFloorRupiah).coerceAtLeast(0L)
+        val capSlack = (cat.currentDailyRupiah * maxCutPercent) / 100L
+        return minOf(floorSlack, capSlack)
     }
 }
