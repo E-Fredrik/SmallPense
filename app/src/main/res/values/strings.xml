@@ -3,4 +3,20 @@
     <string name="app_name">SmallPense</string>
     <string name="notification_listener_label">Pencatat Pengeluaran Otomatis</string>
     <string name="notification_access_rationale">Aktifkan akses notifikasi agar pengeluaran dari bank dan e-wallet tercatat otomatis di ponselmu. Kamu bisa mematikannya kapan saja.</string>
+    <string name="tab_home">Beranda</string>
+    <string name="tab_transactions">Transaksi</string>
+    <string name="tab_plan">Rencana</string>
+    <string name="tab_savings">Tabungan</string>
+    <string name="signin_body">Masuk untuk melihat kapan uangmu habis sebelum gajian.</string>
+    <string name="signin_action">Masuk</string>
+    <string name="state_loading">Memuat&#8230;</string>
+    <string name="state_retry">Coba lagi</string>
+    <string name="home_empty_title">Belum ada data</string>
+    <string name="home_empty_body">Catat pengeluaran pertamamu untuk melihat prediksi hari uangmu habis.</string>
+    <string name="transactions_empty_title">Belum ada transaksi</string>
+    <string name="transactions_empty_body">Pengeluaran dari notifikasi atau yang kamu catat akan muncul di sini.</string>
+    <string name="plan_empty_title">Belum ada rencana</string>
+    <string name="plan_empty_body">Rencana hemat muncul setelah ada cukup data pengeluaran.</string>
+    <string name="savings_empty_title">Belum ada target tabungan</string>
+    <string name="savings_empty_body">Atur target tabungan dan dana darurat untuk memantau progresmu.</string>
 </resources>
