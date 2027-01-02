@@ -33,6 +33,7 @@ Features are added one pull request at a time, each from its own `feat/<feature-
 | Gen AI suggestion edge function and remote client with timeout/fallback (L05) | `supabase/functions/suggest/`, `data/dto/SuggestDtos.kt`, `data/remote/SuggestionService.kt` | Edge function deployed; assembleDebug, unit tests and lintDebug passed |
 | Telegram bot webhook and one-click linking service (B07) | `supabase/functions/telegram/`, `data/dto/TelegramLinkDtos.kt`, `data/remote/TelegramLinkService.kt` | assembleDebug, unit tests and lintDebug passed |
 | App navigation and screen shells (four tabs, sign in route, loading, empty and error states) | `ui/navigation/`, `ui/screens/`, `ui/components/` | Not built or run yet, awaiting Docker check |
+| Onboarding and payday setup (email sign in, payday, income, daily estimate, fixed costs, notification access step) | `ui/screens/signin/`, `ui/screens/onboarding/` | Not built or run yet, awaiting Docker check |
 
 ## Setup
 

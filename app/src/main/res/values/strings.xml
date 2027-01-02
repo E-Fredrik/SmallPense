@@ -19,4 +19,19 @@
     <string name="plan_empty_body">Rencana hemat muncul setelah ada cukup data pengeluaran.</string>
     <string name="savings_empty_title">Belum ada target tabungan</string>
     <string name="savings_empty_body">Atur target tabungan dan dana darurat untuk memantau progresmu.</string>
+    <string name="signin_email">Email</string>
+    <string name="signin_password">Kata sandi (minimal 6 karakter)</string>
+    <string name="signin_register">Daftar</string>
+    <string name="signin_local">Lanjut tanpa akun</string>
+    <string name="signin_verify_email">Cek email untuk verifikasi, lalu masuk.</string>
+    <string name="signin_error">Tidak bisa masuk. Coba lagi.</string>
+    <string name="onboarding_title">Atur gajianmu</string>
+    <string name="onboarding_payday">Tanggal gajian (1 sampai 28)</string>
+    <string name="onboarding_income">Pemasukan per bulan (Rp)</string>
+    <string name="onboarding_daily">Perkiraan pengeluaran per hari (Rp)</string>
+    <string name="onboarding_fixed_title">Biaya tetap</string>
+    <string name="onboarding_fixed_body">Biaya tetap tidak akan dipotong dari rencana hemat.</string>
+    <string name="onboarding_access_title">Catat otomatis</string>
+    <string name="onboarding_access_action">Buka pengaturan akses notifikasi</string>
+    <string name="onboarding_save">Simpan dan mulai</string>
 </resources>
