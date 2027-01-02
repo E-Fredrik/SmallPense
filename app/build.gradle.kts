@@ -49,6 +49,9 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    sourceSets {
+        getByName("test").java.srcDir("../evaluation/src")
+    }
     buildFeatures {
         compose = true
         buildConfig = true
