@@ -34,6 +34,7 @@ Features are added one pull request at a time, each from its own `feat/<feature-
 | Telegram bot webhook and one-click linking service (B07) | `supabase/functions/telegram/`, `data/dto/TelegramLinkDtos.kt`, `data/remote/TelegramLinkService.kt` | assembleDebug, unit tests and lintDebug passed |
 | App navigation and screen shells (four tabs, sign in route, loading, empty and error states) | `ui/navigation/`, `ui/screens/`, `ui/components/` | Not built or run yet, awaiting Docker check |
 | Onboarding and payday setup (email sign in, payday, income, daily estimate, fixed costs, notification access step) | `ui/screens/signin/`, `ui/screens/onboarding/` | Not built or run yet, awaiting Docker check |
+| Transaction list for the current pay cycle, grouped by day, with source label and category filter | `ui/screens/transactions/` | Not built or run yet, awaiting Docker check |
 
 ## Setup
 

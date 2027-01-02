@@ -34,4 +34,5 @@
     <string name="onboarding_access_title">Catat otomatis</string>
     <string name="onboarding_access_action">Buka pengaturan akses notifikasi</string>
     <string name="onboarding_save">Simpan dan mulai</string>
+    <string name="transactions_filter_all">Semua</string>
 </resources>

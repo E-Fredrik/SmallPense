@@ -96,7 +96,9 @@ fun AppNavigation() {
                 )
             }
             composable(Tab.Home.route) { HomeScreen(modifier) }
-            composable(Tab.Transactions.route) { TransactionsScreen(modifier) }
+            composable(Tab.Transactions.route) {
+                TransactionsScreen(app.transactionRepository, app.authProfileRepository, app.categoryRepository, modifier)
+            }
             composable(Tab.Plan.route) { PlanScreen(modifier) }
             composable(Tab.Savings.route) { SavingsScreen(modifier) }
         }
