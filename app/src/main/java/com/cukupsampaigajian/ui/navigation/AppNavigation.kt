@@ -14,6 +14,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -73,7 +74,7 @@ fun AppNavigation() {
         }
     ) { padding ->
         val modifier = Modifier.padding(padding)
-        val start = if (app.authProfileRepository.isOnboardingComplete.value) Tab.Home.route else SIGN_IN_ROUTE
+        val start = remember { if (app.authProfileRepository.isOnboardingComplete.value) Tab.Home.route else SIGN_IN_ROUTE }
         NavHost(navController, startDestination = start) {
             composable(SIGN_IN_ROUTE) {
                 SignInScreen(
