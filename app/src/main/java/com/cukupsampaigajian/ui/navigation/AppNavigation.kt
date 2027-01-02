@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -23,14 +24,17 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.cukupsampaigajian.CukupSampaiGajianApp
 import com.cukupsampaigajian.R
 import com.cukupsampaigajian.ui.screens.home.HomeScreen
+import com.cukupsampaigajian.ui.screens.onboarding.OnboardingScreen
 import com.cukupsampaigajian.ui.screens.plan.PlanScreen
 import com.cukupsampaigajian.ui.screens.savings.SavingsScreen
 import com.cukupsampaigajian.ui.screens.signin.SignInScreen
 import com.cukupsampaigajian.ui.screens.transactions.TransactionsScreen
 
 const val SIGN_IN_ROUTE = "signin"
+const val ONBOARDING_ROUTE = "onboarding"
 
 enum class Tab(val route: String, @StringRes val label: Int, val icon: ImageVector) {
     Home("home", R.string.tab_home, Icons.Filled.Home),
@@ -41,13 +45,14 @@ enum class Tab(val route: String, @StringRes val label: Int, val icon: ImageVect
 
 @Composable
 fun AppNavigation() {
+    val app = LocalContext.current.applicationContext as CukupSampaiGajianApp
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val destination = backStack?.destination
 
     Scaffold(
         bottomBar = {
-            if (destination?.route != SIGN_IN_ROUTE) {
+            if (destination?.route != SIGN_IN_ROUTE && destination?.route != ONBOARDING_ROUTE) {
                 NavigationBar {
                     Tab.entries.forEach { tab ->
                         NavigationBarItem(
@@ -68,11 +73,24 @@ fun AppNavigation() {
         }
     ) { padding ->
         val modifier = Modifier.padding(padding)
-        NavHost(navController, startDestination = SIGN_IN_ROUTE) {
+        val start = if (app.authProfileRepository.isOnboardingComplete.value) Tab.Home.route else SIGN_IN_ROUTE
+        NavHost(navController, startDestination = start) {
             composable(SIGN_IN_ROUTE) {
                 SignInScreen(
+                    repository = app.authProfileRepository,
                     onSignedIn = {
-                        navController.navigate(Tab.Home.route) { popUpTo(SIGN_IN_ROUTE) { inclusive = true } }
+                        val next = if (app.authProfileRepository.isOnboardingComplete.value) Tab.Home.route else ONBOARDING_ROUTE
+                        navController.navigate(next) { popUpTo(SIGN_IN_ROUTE) { inclusive = true } }
+                    },
+                    modifier = modifier
+                )
+            }
+            composable(ONBOARDING_ROUTE) {
+                OnboardingScreen(
+                    auth = app.authProfileRepository,
+                    categories = app.categoryRepository,
+                    onDone = {
+                        navController.navigate(Tab.Home.route) { popUpTo(ONBOARDING_ROUTE) { inclusive = true } }
                     },
                     modifier = modifier
                 )
